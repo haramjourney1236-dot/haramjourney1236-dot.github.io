@@ -202,7 +202,7 @@ async function withOff(fn) {
   try { return await fn(off); } finally { off.remove(); }
 }
 async function pdf() {
-  await script('/umrah/html2canvas-pro.min.js'); await script('/umrah/jspdf.umd.min.js');
+  await script('/html2canvas-pro.min.js'); await script('/jspdf.umd.min.js');
   await withOff(async off => {
     const { pages, name } = await buildPages(off);
     const doc = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait', compress: true });
