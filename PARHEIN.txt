@@ -1,0 +1,13 @@
+LAGANE KA TAREEQA
+0. Pehle ERP se Backup download karein, aur GitHub repo ki copy rakh lein.
+1. Supabase > SQL Editor > New query: umrah-setup.sql ka poora text paste karke RUN karein.
+2. GitHub repo > Add file > Upload files: index.html, 404.html aur poora "umrah" folder drag karein > Commit.
+   (app.js, app.css, config.js ko haath nahi lagana.)
+3. 1-2 minute baad ERP ko Ctrl+F5 se refresh karein. Menu ke neeche "Umrah Packages" nazar aayega.
+
+WAPIS HATANA: purana index.html aur 404.html dobara upload kar dein.
+
+YAAD RAKHEIN
+- Permissions "bookings" module wali hi chalti hain.
+- ERP ka Backup & Restore naye tables (hj_quotations, hj_client_packages) shamil NAHI karta.
+- Agar kabhi ERP ka naya build upload karein, to index.html / 404.html mein umrah wali 2 lines dobara daalni hongi.
