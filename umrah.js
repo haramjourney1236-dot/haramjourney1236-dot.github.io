@@ -565,7 +565,7 @@ male:مرد female:عورت adult:بالغ child:بچہ infant:شیرخوار pa
 saudia:سعودیہ airlines:ایئرلائنز airways:ایئرویز emirates:امارات qatar:قطر etihad:اتحاد flynas:فلائی ناس serene:سیرین airblue:ایئر بلیو pia:پی آئی اے
 breakfast:ناشتہ lunch:دوپہر کا کھانا dinner:رات کا کھانا half:آدھا board:بورڈ full:مکمل only:صرف room:کمرہ rooms:کمرے double:ڈبل triple:ٹرپل quad:کواڈ sharing:شیئرنگ standard:سٹینڈرڈ deluxe:ڈیلکس
 bus:بس van:وین coaster:کوسٹر sedan:سیڈان car:کار hiace:ہائی ایس gmc:جی ایم سی shared:مشترکہ transfer:ٹرانسفر ziyarat:زیارات umrah:عمرہ visa:ویزا ticket:ٹکٹ air:ایئر advance:ایڈوانس payment:ادائیگی cash:نقد bank:بینک cheque:چیک
-muhammad:محمد mohammad:محمد mohammed:محمد ahmed:احمد ahmad:احمد ali:علی hassan:حسن hasan:حسن hussain:حسین usman:عثمان umar:عمر bilal:بلال imran:عمران asif:آصف nadeem:ندیم kamran:کامران fatima:فاطمہ ayesha:عائشہ khadija:خدیجہ zainab:زینب khan:خان shah:شاہ syed:سید sheikh:شیخ malik:ملک butt:بٹ chaudhry:چوہدری raza:رضا iqbal:اقبال rashid:راشد tariq:طارق bibi:بی بی begum:بیگم abdul:عبد rehman:رحمان rahman:رحمان`.split(/\s+(?=[a-z]+:)/).map(x => { const i = x.indexOf(':'); return [x.slice(0, i), x.slice(i + 1)]; }));
+mahmood:محمود raheela:راحیلہ fajar:فجر fajr:فجر tahir:طاہر muhammad:محمد mohammad:محمد mohammed:محمد ahmed:احمد ahmad:احمد ali:علی hassan:حسن hasan:حسن hussain:حسین usman:عثمان umar:عمر bilal:بلال imran:عمران asif:آصف nadeem:ندیم kamran:کامران fatima:فاطمہ ayesha:عائشہ khadija:خدیجہ zainab:زینب khan:خان shah:شاہ syed:سید sheikh:شیخ malik:ملک butt:بٹ chaudhry:چوہدری raza:رضا iqbal:اقبال rashid:راشد tariq:طارق bibi:بی بی begum:بیگم abdul:عبد rehman:رحمان rahman:رحمان`.split(/\s+(?=[a-z]+:)/).map(x => { const i = x.indexOf(':'); return [x.slice(0, i), x.slice(i + 1)]; }));
 const MORE_WORDS = Object.fromEntries(`account:اکاؤنٹ invoice:انوائس received:وصول currencies:کرنسیاں converted:تبدیل شدہ all:تمام office:آفس check:چیک late:دیر airport:ایئرپورٹ kg:کلو group:گروپ hotels:ہوٹلز installment:قسط first:پہلی second:دوسری final:آخری balance:بیلنس booking:بکنگ confirmed:تصدیق شدہ pending:زیر التوا
 ahsan:احسن akram:اکرم amir:عامر amin:امین anwar:انور arif:عارف arshad:ارشد aslam:اسلم atif:عاطف azhar:اظہر babar:بابر basit:باسط danish:دانش dawood:داؤد farhan:فرحان faisal:فیصل fahad:فہد farooq:فاروق ghulam:غلام haider:حیدر hamid:حامد hamza:حمزہ haroon:ہارون hafiz:حافظ ibrahim:ابراہیم idrees:ادریس ijaz:اعجاز irfan:عرفان ishaq:اسحاق ismail:اسماعیل jamil:جمیل javed:جاوید junaid:جنید kashif:کاشف khalid:خالد liaqat:لیاقت luqman:لقمان majid:ماجد mansoor:منصور masood:مسعود mehmood:محمود mubashir:مبشر mudassar:مدثر mukhtar:مختار munir:منیر mushtaq:مشتاق mustafa:مصطفیٰ naeem:نعیم nasir:ناصر naveed:نوید noman:نعمان qasim:قاسم rafiq:رفیق rizwan:رضوان saad:سعد saeed:سعید salman:سلمان shafiq:شفیق shahid:شاہد shakeel:شکیل sohail:سہیل sultan:سلطان tahir:طاہر waqas:وقاص waseem:وسیم yasir:یاسر yousuf:یوسف yusuf:یوسف zahid:زاہد zubair:زبیر zeeshan:ذیشان
 aisha:عائشہ amna:آمنہ asma:اسماء farah:فرح hina:حنا humaira:حمیرا kausar:کوثر maryam:مریم mehwish:مہوش naila:نائلہ nazia:نازیہ rabia:رابعہ rukhsana:رخسانہ saima:صائمہ sana:ثناء sara:سارہ shazia:شازیہ sumaira:سمیرا tahira:طاہرہ uzma:عظمیٰ zahra:زہرہ
@@ -621,6 +621,7 @@ function urText(text, dict, unk) {
     let s = core.replace(/\b(\d{1,2}) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) (\d{4})\b/g, (m, d, mo, y) => `${d} ${MON[mo.toLowerCase()]} ${y}`)
       .replace(/\b(PKR|SAR)\s+(-?[\d,]+(?:\.\d+)?)/g, (m, c, n) => `${n} ${UR_CUR[c]}`)
       .replace(/(^|[\s:])(PKR|SAR)(?=\s|$|<)/g, (m, p, c) => p + UR_CUR[c]);
+    const lu = new Set();
     s = s.split(/(\s+|&nbsp;)/).map(c => {
       if (!c || /^(\s+|&nbsp;)$/.test(c)) return c;
       if (c === '&amp;') return 'اور';
@@ -632,15 +633,17 @@ function urText(text, dict, unk) {
         const k = w.toLowerCase(), ur = known(k);
         if (ur) { hit = true; return ur; }
         if (w === w.toUpperCase() && w.length <= 3) return w; // LHE, SV, PIA jaise code (4+ harf ke CAPITAL naam bhi poochhe jate hain)
-        unk.add(k); return w;
+        lu.add(k); return w;
       }).join('-');
       return pre + out + post.replace(/,/g, '،').replace(/;/g, '؛').replace(/\?/g, '؟').replace(/\.$/, hit ? '۔' : '.');
     }).join('');
+    if ((core.match(/[A-Za-z]{2,}/g) || []).length >= 4 && lu.size >= 3) { unk.l.add(core.replace(/&amp;/g, '&')); return line; } // poora jumla: jumle ka Urdu poochha jayega
+    lu.forEach(x => unk.w.add(x));
     return lead + s + trail;
   }).join('\n');
 }
 function plUrdu(html, dict) {
-  const unk = new Set(), hold = [];
+  const unk = { w: new Set(), l: new Set() }, hold = [];
   let out = html.replace(/<(style|script|title)[\s\S]*?<\/\1>/gi, m => `\u0000${hold.push(m) - 1}\u0000`);
   // raqam alfaaz mein
   out = out.replace(/(Amount (?:received|paid))<\/span><span>([^<]+)<\/span><\/div><p><b>([^<]*)<\/b> ([^<]*)<\/p>/, (m, a, amt, lbl, words) => {
@@ -659,18 +662,21 @@ function plUrdu(html, dict) {
   out = out.replace(/\u0000(\d+)\u0000/g, (m, i) => hold[i]);
   const css = `<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@400;700&display=swap"><style>body{font-family:'Noto Naskh Arabic','Jameel Noori Nastaleeq','Urdu Typesetting','Segoe UI',Tahoma,Arial,sans-serif;line-height:1.75}html{direction:rtl}.kv td{text-align:right}</style>`;
   out = out.replace('<style>', css + '<style>').replace('<script>onload=()=>setTimeout(()=>print(),400)', '<script>onload=()=>(document.fonts?document.fonts.ready:Promise.resolve()).then(()=>setTimeout(()=>print(),500))');
-  return { html: out, unknown: unk };
+  return { html: out, unknown: unk.w, lines: unk.l };
 }
-function askWords(words) {
+function askWords(words, lines) {
   return new Promise(done => {
     const o = document.createElement('div');
     o.style.cssText = 'position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:14px';
-    o.innerHTML = `<div style="background:#fff;border-radius:10px;padding:18px;width:100%;max-width:460px;max-height:90vh;overflow:auto;font-size:14px"><b>Urdu mein likhein</b><p style="font-size:12px;color:#555;margin:6px 0 12px">In naamon/lafzon ka Urdu likhein. Ek dafa likhne ke baad yaad rahega aur dobara nahi poochha jayega.</p>${words.map((w, i) => `<label style="display:flex;gap:10px;align-items:center;margin-bottom:8px"><span style="width:42%;word-break:break-word">${esc(w)}</span><input class="input" dir="rtl" data-i="${i}" style="flex:1" autocomplete="off"></label>`).join('')}<div style="display:flex;gap:8px;margin-top:12px"><button class="btn btn-gold" data-ok>Save &amp; Print</button><button class="btn" data-skip style="background:#fff;border:1px solid #d4d4d4">Jaise hai print karein</button></div></div>`;
+    const items = [...lines.map(t => ({ t, line: 1 })), ...words.map(t => ({ t }))];
+    o.innerHTML = `<div style="background:#fff;border-radius:10px;width:100%;max-width:520px;max-height:92vh;display:flex;flex-direction:column;font-size:14px"><div style="padding:16px 18px 6px"><b>Urdu mein likhein</b><p style="font-size:12px;color:#555;margin:6px 0 0">Neeche jo English hai uska Urdu likhein. Ek dafa likhne ke baad yaad rahega aur dobara nahi poochha jayega. Jo khali chhodein ge woh English hi print hoga.</p></div><div style="overflow:auto;padding:8px 18px;flex:1">${items.map((x, i) => x.line
+      ? `<div style="margin-bottom:12px"><div style="font-size:13px;background:#f5f5f5;border-radius:6px;padding:6px 8px;margin-bottom:4px">${esc(x.t)}</div><textarea class="input" rows="2" dir="rtl" data-i="${i}" placeholder="پورے جملے کا اردو"></textarea></div>`
+      : `<label style="display:flex;gap:10px;align-items:center;margin-bottom:8px"><span style="width:42%;word-break:break-word">${esc(x.t)}</span><input class="input" dir="rtl" data-i="${i}" style="flex:1" autocomplete="off"></label>`).join('')}</div><div style="display:flex;gap:8px;padding:12px 18px;border-top:1px solid #eee"><button class="btn btn-gold" data-ok>Save &amp; Print</button><button class="btn" data-skip style="background:#fff;border:1px solid #d4d4d4">Jaise hai print karein</button></div></div>`;
     document.body.appendChild(o);
-    o.querySelector('input').focus();
+    o.querySelector('[data-i]').focus();
     o.addEventListener('click', e => {
       if (e.target.closest('[data-skip]')) { o.remove(); done(null); }
-      else if (e.target.closest('[data-ok]')) { const r = {}; o.querySelectorAll('input').forEach(i => i.value.trim() && (r[words[i.dataset.i]] = i.value.trim())); o.remove(); done(r); }
+      else if (e.target.closest('[data-ok]')) { const r = {}; o.querySelectorAll('[data-i]').forEach(i => i.value.trim() && (r[items[i.dataset.i].t] = i.value.trim())); o.remove(); done(r); }
     });
   });
 }
@@ -679,8 +685,8 @@ async function urduPrint(w, write, h) {
   let dict = {};
   try { dict = await dictLoad(); } catch { /* sirf built-in */ }
   let r = plUrdu(h, dict);
-  if (r.unknown.size) {
-    const add = await askWords([...r.unknown]);
+  if (r.unknown.size || r.lines.size) {
+    const add = await askWords([...r.unknown], [...r.lines]);
     if (add) {
       try { await dictSave(add); } catch (e) { alert(e.message); }
       r = plUrdu(h, { ...dict, ...Object.fromEntries(Object.entries(add).map(([k, v]) => [dkey(k), v])) });
