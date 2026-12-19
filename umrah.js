@@ -566,6 +566,16 @@ saudia:سعودیہ airlines:ایئرلائنز airways:ایئرویز emirates:
 breakfast:ناشتہ lunch:دوپہر کا کھانا dinner:رات کا کھانا half:آدھا board:بورڈ full:مکمل only:صرف room:کمرہ rooms:کمرے double:ڈبل triple:ٹرپل quad:کواڈ sharing:شیئرنگ standard:سٹینڈرڈ deluxe:ڈیلکس
 bus:بس van:وین coaster:کوسٹر sedan:سیڈان car:کار hiace:ہائی ایس gmc:جی ایم سی shared:مشترکہ transfer:ٹرانسفر ziyarat:زیارات umrah:عمرہ visa:ویزا ticket:ٹکٹ air:ایئر advance:ایڈوانس payment:ادائیگی cash:نقد bank:بینک cheque:چیک
 muhammad:محمد mohammad:محمد mohammed:محمد ahmed:احمد ahmad:احمد ali:علی hassan:حسن hasan:حسن hussain:حسین usman:عثمان umar:عمر bilal:بلال imran:عمران asif:آصف nadeem:ندیم kamran:کامران fatima:فاطمہ ayesha:عائشہ khadija:خدیجہ zainab:زینب khan:خان shah:شاہ syed:سید sheikh:شیخ malik:ملک butt:بٹ chaudhry:چوہدری raza:رضا iqbal:اقبال rashid:راشد tariq:طارق bibi:بی بی begum:بیگم abdul:عبد rehman:رحمان rahman:رحمان`.split(/\s+(?=[a-z]+:)/).map(x => { const i = x.indexOf(':'); return [x.slice(0, i), x.slice(i + 1)]; }));
+const MORE_WORDS = Object.fromEntries(`account:اکاؤنٹ invoice:انوائس received:وصول currencies:کرنسیاں converted:تبدیل شدہ all:تمام office:آفس check:چیک late:دیر airport:ایئرپورٹ kg:کلو group:گروپ hotels:ہوٹلز installment:قسط first:پہلی second:دوسری final:آخری balance:بیلنس booking:بکنگ confirmed:تصدیق شدہ pending:زیر التوا
+ahsan:احسن akram:اکرم amir:عامر amin:امین anwar:انور arif:عارف arshad:ارشد aslam:اسلم atif:عاطف azhar:اظہر babar:بابر basit:باسط danish:دانش dawood:داؤد farhan:فرحان faisal:فیصل fahad:فہد farooq:فاروق ghulam:غلام haider:حیدر hamid:حامد hamza:حمزہ haroon:ہارون hafiz:حافظ ibrahim:ابراہیم idrees:ادریس ijaz:اعجاز irfan:عرفان ishaq:اسحاق ismail:اسماعیل jamil:جمیل javed:جاوید junaid:جنید kashif:کاشف khalid:خالد liaqat:لیاقت luqman:لقمان majid:ماجد mansoor:منصور masood:مسعود mehmood:محمود mubashir:مبشر mudassar:مدثر mukhtar:مختار munir:منیر mushtaq:مشتاق mustafa:مصطفیٰ naeem:نعیم nasir:ناصر naveed:نوید noman:نعمان qasim:قاسم rafiq:رفیق rizwan:رضوان saad:سعد saeed:سعید salman:سلمان shafiq:شفیق shahid:شاہد shakeel:شکیل sohail:سہیل sultan:سلطان tahir:طاہر waqas:وقاص waseem:وسیم yasir:یاسر yousuf:یوسف yusuf:یوسف zahid:زاہد zubair:زبیر zeeshan:ذیشان
+aisha:عائشہ amna:آمنہ asma:اسماء farah:فرح hina:حنا humaira:حمیرا kausar:کوثر maryam:مریم mehwish:مہوش naila:نائلہ nazia:نازیہ rabia:رابعہ rukhsana:رخسانہ saima:صائمہ sana:ثناء sara:سارہ shazia:شازیہ sumaira:سمیرا tahira:طاہرہ uzma:عظمیٰ zahra:زہرہ
+mr:جناب mrs:محترمہ miss:محترمہ dr:ڈاکٹر hajji:حاجی haji:حاجی mian:میاں rana:رانا mirza:مرزا qureshi:قریشی ansari:انصاری siddiqui:صدیقی bhatti:بھٹی gill:گل cheema:چیمہ jutt:جٹ dar:ڈار mughal:مغل pathan:پٹھان awan:اعوان niazi:نیازی baig:بیگ
+house:مکان model:ماڈل town:ٹاؤن colony:کالونی block:بلاک sector:سیکٹر phase:فیز village:گاؤں city:شہر street:گلی lane:لین avenue:ایوینیو market:مارکیٹ chowk:چوک bazaar:بازار cantt:کینٹ gulberg:گلبرگ johar:جوہر iqbal:اقبال satellite:سیٹلائٹ cantonment:کینٹ
+hilton:ہلٹن pullman:پلمین zamzam:زمزم swissotel:سوئس اوٹل movenpick:موون پک anwar:انور dar:دار tawhid:توحید iman:ایمان taiba:طیبہ madinah:مدینہ elaf:ایلاف kiswah:کسوہ shaza:شازا millennium:ملینیم copthorne:کاپتھورن fairmont:فیئرمونٹ conrad:کونراڈ sheraton:شیراٹن marriott:میریٹ crowne:کراؤن holiday:ہالیڈے ramada:رمادا radisson:ریڈیسن
+makkah:مکہ مکرمہ ajyad:اجیاد aziziyah:عزیزیہ misfalah:مسفلہ kudai:کدی jabal:جبل omar:عمر shubaika:شبیکہ markazia:مرکزیہ quba:قبا
+arrival:آمد departure:روانگی pickup:پک اپ drop:ڈراپ driver:ڈرائیور luggage:سامان guide:گائیڈ meal:کھانا meals:کھانے included:شامل excluded:شامل نہیں extra:اضافی service:سروس services:خدمات charges:چارجز fee:فیس fees:فیس tax:ٹیکس discount:رعایت ticket:ٹکٹ tickets:ٹکٹس passport:پاسپورٹ passports:پاسپورٹس family:فیملی package:پیکج packages:پیکجز group:گروپ
+note:نوٹ notes:نوٹس late:دیر early:جلدی check-in:چیک اِن checkin:چیک اِن checkout:چیک آؤٹ`.split(/\s+(?=[a-z-]+:)/).map(x => { const i = x.indexOf(':'); return [x.slice(0, i), x.slice(i + 1)]; }));
+Object.assign(BASE_WORDS, MORE_WORDS);
 const PHRASES = {
   'haram journey travels & tourism (private) limited': 'حرم جرنی ٹریولز اینڈ ٹورازم (پرائیویٹ) لمیٹڈ', 'haram journey travels & tourism': 'حرم جرنی ٹریولز اینڈ ٹورازم',
   'plaza no. 8, first floor, abpara society (near dha eme society), main canal road, lahore, pakistan': 'پلازہ نمبر 8، پہلی منزل، ابپارہ سوسائٹی (نزد ڈی ایچ اے ای ایم ای سوسائٹی)، مین کینال روڈ، لاہور، پاکستان',
@@ -621,7 +631,7 @@ function urText(text, dict, unk) {
         if (!/^[A-Za-z]+(?:['’][A-Za-z]+)*$/.test(w)) return w;
         const k = w.toLowerCase(), ur = known(k);
         if (ur) { hit = true; return ur; }
-        if (w === w.toUpperCase() && w.length <= 4) return w; // LHE, SV jaise code
+        if (w === w.toUpperCase() && w.length <= 3) return w; // LHE, SV, PIA jaise code (4+ harf ke CAPITAL naam bhi poochhe jate hain)
         unk.add(k); return w;
       }).join('-');
       return pre + out + post.replace(/,/g, '،').replace(/;/g, '؛').replace(/\?/g, '؟').replace(/\.$/, hit ? '۔' : '.');
