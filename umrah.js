@@ -5,7 +5,7 @@
 const CFG = window.HJ_CONFIG || {};
 const BASE = (CFG.SUPABASE_URL || '').replace(/\/$/, '');
 const REF = BASE ? new URL(BASE).hostname.split('.')[0] : '';
-const HASH = { q: '#umrah-quotation', f: '#finalized-package' };
+const HASH = { q: '#umrah-quotation', f: '#finalized-package', d: '#urdu-dictionary' };
 const STATUS = { inquiry: 'Inquiry', quotation_sent: 'Quotation Sent', under_discussion: 'Under Discussion', finalized: 'Finalized / Confirmed', cancelled: 'Cancelled' };
 const ROOMS = { sharing: 'Sharing', quad: 'Quad', triple: 'Triple', double: 'Double' };
 const INCL = { visa: 'Umrah Visa', hotel: 'Hotel Rooms', ticket: 'Return Ticket', transport: 'Ground Transportation', ziyarat: 'Ziyarat', insurance: 'Travel Insurance' };
@@ -67,6 +67,7 @@ async function loadBase() {
 }
 async function load() {
   await loadBase();
+  if (S.view === 'd') { await dictLoad(true); return; }
   S.quotes = await api('hj_quotations?select=*&deleted_at=is.null&order=package_id.desc');
   if (S.view === 'f') {
     [S.clients, S.customers, S.bookings] = await Promise.all([
@@ -92,7 +93,7 @@ const blankQuote = () => ({ status: 'draft', data: {
 } });
 
 /* ---------- documents ---------- */
-const stars = n => '★'.repeat(Math.min(7, Math.max(0, num(n))));
+const stars = n => n === 'Economy' ? 'Economy' : '★'.repeat(Math.min(7, Math.max(0, num(n))));
 const hotelCell = h => `<div class="hn">${esc(h.name)} ${h.similar && h.name ? '<span class="sim">or Similar</span>' : ''}</div><div class="st">${stars(h.stars)}</div>${h.location ? `<div class="loc">⦿ ${esc(h.location)}</div>` : ''}<div><span class="dst">${esc(h.distance)}</span> <span class="sh">${esc(h.shuttle)}</span></div>`;
 const head = '<div class="hj-head"><img src="/logo.png" alt="Haram Journey Travels &amp; Tourism"></div>';
 
@@ -253,7 +254,7 @@ function quoteList() {
 }
 function quoteForm() {
   const d = S.q.data, w = S.q.id ? can('edit') : can('create');
-  const hotel = (i, k, h, city, landmark) => `<h3>${city} hotel</h3><div class="hj-grid">${field(`rows.${i}.${k}.name`, 'Hotel name', h.name)}${select(`rows.${i}.${k}.stars`, 'Star rating', h.stars, [1, 2, 3, 4, 5].map(n => [n, n + ' Star']))}${field(`rows.${i}.${k}.location`, 'Location', h.location)}${field(`rows.${i}.${k}.distance`, `Distance from ${landmark}`, h.distance, 'text', 'placeholder="e.g. 450M"')}${field(`rows.${i}.${k}.shuttle`, 'Shuttle service info', h.shuttle)}<label><input type="checkbox" data-p="rows.${i}.${k}.similar" ${h.similar ? 'checked' : ''}> "or Similar" dikhayein</label></div>`;
+  const hotel = (i, k, h, city, landmark) => `<h3>${city} hotel</h3><div class="hj-grid">${field(`rows.${i}.${k}.name`, 'Hotel name', h.name)}${select(`rows.${i}.${k}.stars`, 'Star rating', h.stars, [['Economy', 'Economy'], ...[1, 2, 3, 4, 5].map(n => [n, n + ' Star'])])}${field(`rows.${i}.${k}.location`, 'Location', h.location)}${field(`rows.${i}.${k}.distance`, `Distance from ${landmark}`, h.distance, 'text', 'placeholder="e.g. 450M"')}${field(`rows.${i}.${k}.shuttle`, 'Shuttle service info', h.shuttle)}<label><input type="checkbox" data-p="rows.${i}.${k}.similar" ${h.similar ? 'checked' : ''}> "or Similar" dikhayein</label></div>`;
   return `<div class="hj-bar"><h1>${S.q.id ? 'Quotation — Package ' + S.q.package_id : 'New Quotation'}</h1><div class="hj-btns">${btn('back', 'Back to list')}${btn('preview', 'Preview Quotation')}${btn('pdf', 'Download PDF')}${btn('print', 'Print Quotation')}${w ? btn('draft', 'Save as Draft') + btn('save', 'Save Quotation', 'btn-gold') : ''}</div></div>
   ${card('Header & package information', `<div class="hj-grid">${field('title', 'Title', d.title)}<label class="hj-wide">Sub-heading<input class="input" data-p="tagline" value="${esc(d.tagline)}"></label>${field('validFrom', 'Valid From', d.validFrom, 'date')}${field('validTill', 'Valid Till', d.validTill, 'date')}${area('contact', 'Booking contact information', d.contact)}</div>`)}
   ${card('Packages', d.rows.map((r, i) => `<div class="hj-row"><div class="hj-grid">${field(`rows.${i}.pkg`, 'Package number', r.pkg)}${field(`rows.${i}.mak1`, 'Makkah nights (pehle)', r.mak1, 'number', 'min="0"')}${field(`rows.${i}.med`, 'Madinah nights', r.med, 'number', 'min="0"')}${field(`rows.${i}.mak2`, 'Makkah nights (baad, optional)', r.mak2, 'number', 'min="0"')}<label>Total nights<input class="input" data-total="${i}" value="${nights(r)}" readonly></label></div>${hotel(i, 'mk', r.mk, 'Makkah', 'Haram')}${hotel(i, 'md', r.md, 'Madinah', 'Masjid Nabawi')}<h3>Price per person (PKR)</h3><div class="hj-grid">${Object.entries(ROOMS).map(([k, t]) => field(`rows.${i}.${k}`, t, r[k], 'number', 'min="0"')).join('')}</div><div class="hj-btns" style="margin-top:10px">${btn('rowcopy', 'Copy row', 'hj-ghost', `data-i="${i}"`)}${d.rows.length > 1 ? btn('rowdel', 'Delete row', 'hj-danger', `data-i="${i}"`) : ''}</div></div>`).join('') + btn('rowadd', '+ Add package row', 'btn-dark'))}
@@ -355,7 +356,7 @@ const root = () => document.getElementById('hj-app');
 function render(keepScroll = true) {
   const el = root(); if (!el) return;
   const y = el.scrollTop;
-  const body = S.view === 'q' ? (S.mode === 'edit' ? quoteForm() : quoteList()) : S.mode === 'doc' ? docForm() : S.mode === 'edit' ? clientForm() : clientList();
+  const body = S.view === 'd' ? dictPage() : S.view === 'q' ? (S.mode === 'edit' ? quoteForm() : quoteList()) : S.mode === 'doc' ? docForm() : S.mode === 'edit' ? clientForm() : clientList();
   el.innerHTML = `<div role="status">${S.err ? `<div class="hj-msg hj-err">${esc(S.err)}</div>` : ''}${S.msg ? `<div class="hj-msg hj-ok">${esc(S.msg)}</div>` : ''}</div>${can('view') ? body : '<p>Loading ya permission nahi.</p>'}`;
   el.scrollTop = keepScroll ? y : 0;
 }
@@ -370,7 +371,8 @@ async function onClick(e) {
   try {
     const d = S.q?.data;
     const findQ = () => structuredClone(S.quotes.find(q => q.id === id));
-    if (a === 'new') { S.q = blankQuote(); S.mode = 'edit'; top = true; }
+    if (await dictAction(a, b)) { /* dictionary */ }
+    else if (a === 'new') { S.q = blankQuote(); S.mode = 'edit'; top = true; }
     else if (a === 'open') { S.q = findQ(); S.mode = 'edit'; top = true; }
     else if (a === 'view') { S.q = findQ(); await preview(); }
     else if (a === 'dup') { S.q = { status: 'draft', data: findQ().data }; S.mode = 'edit'; S.dirty = true; top = true; S.msg = 'Copy ban gayi. Save karne par naya Package ID milega.'; }
@@ -460,12 +462,256 @@ function onChange(e) {
   else root().querySelector('[data-p="data.total"]').placeholder = autoTotal(c.data);
 }
 
+/* ---------- Print language: English / Urdu / English + Urdu (invoice, receipt, vouchers, ledger) ---------- */
+const PL_KEY = 'hj_print_lang';
+const plGet = () => { try { const v = localStorage.getItem(PL_KEY); return ['en', 'ur', 'both'].includes(v) ? v : 'en'; } catch { return 'en'; } };
+const plSet = v => { try { localStorage.setItem(PL_KEY, v); } catch { /* private mode */ } };
+const PL = {
+  'INVOICE': 'انوائس', 'PAYMENT RECEIPT': 'ادائیگی کی رسید', 'HOTEL VOUCHER': 'ہوٹل واؤچر', 'PAYMENT VOUCHER': 'ادائیگی واؤچر',
+  'VENDOR LEDGER': 'وینڈر لیجر', 'CUSTOMER LEDGER': 'کسٹمر لیجر', 'DAILY CASH CLOSING': 'روزانہ کیش کلوزنگ',
+  'Invoice #': 'انوائس نمبر', 'Invoice date': 'انوائس کی تاریخ', 'Travel date': 'سفر کی تاریخ', 'Status': 'حالت', 'Booking ref': 'بکنگ حوالہ',
+  'Currency': 'کرنسی', 'Contact': 'رابطہ', 'Bill to': 'بل برائے', 'Item & description': 'آئٹم اور تفصیل', 'Qty': 'تعداد', 'Rate': 'ریٹ',
+  'Discount': 'رعایت', 'Tax': 'ٹیکس', 'Amount': 'رقم', 'Notes': 'نوٹ', 'Payment options': 'ادائیگی کے طریقے', 'Payments received': 'وصول شدہ ادائیگیاں',
+  'Receipt': 'رسید', 'Date': 'تاریخ', 'Method': 'طریقہ', 'Sub total': 'ذیلی میزان', 'Total': 'کل رقم', 'Payment made': 'ادا شدہ رقم',
+  'Balance due': 'بقایا رقم', 'Terms & conditions': 'شرائط و ضوابط', 'Customer signature': 'گاہک کے دستخط', 'Authorized signature': 'مجاز دستخط',
+  'PAID': 'ادا شدہ', 'PARTIAL': 'جزوی ادا', 'UNPAID': 'غیر ادا شدہ', 'CANCELLED': 'منسوخ', 'RECEIVED': 'وصول ہوا',
+  'Receipt #': 'رسید نمبر', 'Payment mode': 'ادائیگی کا طریقہ', 'Transaction ID': 'ٹرانزیکشن آئی ڈی', 'Received by': 'وصول کنندہ', 'Received from': 'وصول کیا از',
+  'Amount received': 'وصول شدہ رقم', 'In words:': 'الفاظ میں:', 'Remarks:': 'ریمارکس:', 'Advance payment': 'ایڈوانس ادائیگی',
+  'Voucher #': 'واؤچر نمبر', 'Reference': 'حوالہ', 'Bill #': 'بل نمبر', 'Paid to': 'ادا کیا بنام', 'Amount paid': 'ادا شدہ رقم',
+  'Booking date': 'بکنگ کی تاریخ', 'Customer': 'گاہک', 'Vendor': 'وینڈر', 'Passengers / rooms': 'مسافر / کمرے', 'Passengers': 'مسافر', 'Name': 'نام',
+  'Passport': 'پاسپورٹ', 'DOB': 'تاریخ پیدائش', 'Gender': 'جنس', 'Nationality': 'قومیت', 'Passport expiry': 'پاسپورٹ کی میعاد',
+  'Accommodation': 'رہائش', 'City': 'شہر', 'Hotel': 'ہوٹل', 'Room': 'کمرہ', 'Check-in': 'چیک اِن', 'Check-out': 'چیک آؤٹ', 'Nights': 'راتیں',
+  'Meal': 'کھانا', 'Confirmation': 'تصدیق', 'Special instructions': 'خصوصی ہدایات', 'Departure flight': 'روانگی کی پرواز', 'Return flight': 'واپسی کی پرواز',
+  'From': 'سے', 'To': 'تک', 'Time': 'وقت', 'Airline': 'ایئرلائن', 'Flight': 'پرواز', 'PNR': 'پی این آر', 'Baggage': 'سامان',
+  'Transportation': 'ٹرانسپورٹ', 'Type': 'قسم', 'Vehicle': 'گاڑی', 'Sector': 'روٹ', 'Pickup': 'پک اپ', 'Drop': 'ڈراپ', 'Date / time': 'تاریخ / وقت', 'Pax': 'مسافر', 'Driver': 'ڈرائیور',
+  'Period': 'مدت', 'Printed on': 'پرنٹ کی تاریخ', 'Description': 'تفصیل', 'Debit': 'ڈیبٹ', 'Credit': 'کریڈٹ', 'Balance': 'بیلنس', 'Opening balance': 'ابتدائی بیلنس',
+  'Paid by us': 'ہماری طرف سے ادا', 'Billed to us': 'ہمارے نام بل', 'Total paid': 'کل ادا شدہ', 'Total billed': 'کل بل', 'Total debit': 'کل ڈیبٹ', 'Total credit': 'کل کریڈٹ',
+  'We owe (closing)': 'ہم پر واجب (اختتامی)', 'Outstanding (closing)': 'بقایا (اختتامی)', 'No entries in this period.': 'اس مدت میں کوئی اندراج نہیں۔',
+  'Closing date': 'بند کرنے کی تاریخ', 'Closed on': 'بند کیا گیا', 'Cash summary': 'کیش کا خلاصہ', 'Opening cash': 'ابتدائی نقد', 'Cash received from customers': 'گاہکوں سے وصول شدہ نقد',
+  'Cash paid to vendors': 'وینڈرز کو ادا کیا گیا نقد', 'Cash expenses': 'نقد اخراجات', 'Deposited to bank': 'بینک میں جمع', 'Withdrawn from bank': 'بینک سے نکالا گیا',
+  'Closing cash (system)': 'اختتامی نقد (سسٹم)', 'Counted cash': 'گنا ہوا نقد', 'Difference': 'فرق', 'Cashier': 'کیشیئر', 'Manager': 'منیجر',
+  'Air Ticket': 'ہوائی ٹکٹ', 'Umrah Visa': 'عمرہ ویزا', 'Visit Visa': 'وزٹ ویزا', 'Hotel Accommodation': 'ہوٹل رہائش', 'Private Transportation': 'پرائیویٹ ٹرانسپورٹ',
+  'Bus Transportation': 'بس ٹرانسپورٹ', 'Ziyarat': 'زیارات', 'Service Charges': 'سروس چارجز', 'Send to Embassy': 'ایمبیسی بھیجنا', 'Protector': 'پروٹیکٹر',
+  'Hajj Services': 'حج خدمات', 'Travel Insurance': 'ٹریول انشورنس', 'Tour Packages': 'ٹور پیکجز', 'Other Travel Services': 'دیگر سفری خدمات',
+  'Cash': 'نقد', 'Bank': 'بینک', 'Bank Transfer': 'بینک ٹرانسفر', 'Cheque': 'چیک', 'JazzCash': 'جیز کیش', 'Easypaisa': 'ایزی پیسہ',
+  'Beginning': 'آغاز',
+};
+const PL_TERMS = { // default terms / notes lines (settings mein badal diye hon to wahi English rehti hain)
+  'Thank you for choosing Haram Journey.': 'حرم جرنی کو منتخب کرنے کا شکریہ۔', 'Thank you for your payment.': 'ادائیگی کا شکریہ۔',
+  '1. Please present this voucher with the passports at hotel check-in.': '1۔ ہوٹل چیک اِن پر یہ واؤچر پاسپورٹ کے ساتھ پیش کریں۔',
+  '2. Check-in and check-out times follow the hotel policy.': '2۔ چیک اِن اور چیک آؤٹ کا وقت ہوٹل کی پالیسی کے مطابق ہوگا۔',
+  '3. Please inform us in advance of any change or delay in travel.': '3۔ سفر میں کسی تبدیلی یا تاخیر کی پیشگی اطلاع دیں۔',
+};
+const UN = 'صفر ایک دو تین چار پانچ چھ سات آٹھ نو دس گیارہ بارہ تیرہ چودہ پندرہ سولہ سترہ اٹھارہ انیس بیس اکیس بائیس تئیس چوبیس پچیس چھبیس ستائیس اٹھائیس انتیس تیس اکتیس بتیس تینتیس چونتیس پینتیس چھتیس سینتیس اڑتیس انتالیس چالیس اکتالیس بیالیس تینتالیس چوالیس پینتالیس چھیالیس سینتالیس اڑتالیس انچاس پچاس اکیاون باون ترپن چون پچپن چھپن ستاون اٹھاون انسٹھ ساٹھ اکسٹھ باسٹھ تریسٹھ چونسٹھ پینسٹھ چھیاسٹھ سڑسٹھ اڑسٹھ انہتر ستر اکہتر بہتر تہتر چوہتر پچھتر چھہتر ستتر اٹھہتر اناسی اسی اکیاسی بیاسی تراسی چوراسی پچاسی چھیاسی ستاسی اٹھاسی نواسی نوے اکیانوے بانوے ترانوے چورانوے پچانوے چھیانوے ستانوے اٹھانوے ننانوے'.split(' ');
+function urWords(n) {
+  if (n < 100) return UN[n];
+  if (n < 1000) return UN[Math.floor(n / 100)] + ' سو' + (n % 100 ? ' ' + UN[n % 100] : '');
+  for (const [d, w] of [[1e7, 'کروڑ'], [1e5, 'لاکھ'], [1e3, 'ہزار']]) if (n >= d) return urWords(Math.floor(n / d)) + ' ' + w + (n % d ? ' ' + urWords(n % d) : '');
+}
+const UR_CUR = { PKR: 'روپے', SAR: 'ریال', USD: 'امریکی ڈالر', AED: 'درہم', GBP: 'پاؤنڈ', EUR: 'یورو' };
+function urMoney(amount, cur) {
+  const whole = Math.floor(amount), paisa = Math.round((amount % 1) * 100);
+  return `${urWords(whole)} ${UR_CUR[cur] || cur}${paisa ? ' اور ' + urWords(paisa) + ' پیسے' : ''} صرف`;
+}
+function plTranslate(html, mode) {
+  const both = mode === 'both';
+  const put = (en, ur) => both ? `${en} <span class="plu">${ur}</span>` : ur;
+  const look = t => {
+    const k = t.replace(/&amp;/g, '&').trim();
+    const ur = PL[k] ?? PL_TERMS[k] ?? (/^[A-Z]{3} account$/.test(k) ? `${k.slice(0, 3)} اکاؤنٹ` : null);
+    return ur && put(t.trim(), ur);
+  };
+  let out = html;
+  // amount in words
+  out = out.replace(/(Amount (?:received|paid))<\/span><span>([^<]+)<\/span><\/div><p><b>([^<]*)<\/b> ([^<]*)<\/p>/, (m, a, amt, lbl, words) => {
+    const n = Number(amt.replace(/[^0-9.]/g, '')), cur = (amt.match(/^[A-Z]{3}/) || ['PKR'])[0];
+    if (!isFinite(n)) return m;
+    const ur = urMoney(n, cur);
+    return m.replace(`${lbl}</b> ${words}</p>`, `${lbl}</b> ${both ? `${words}<br><span class="plu">${ur}</span>` : ur}</p>`);
+  });
+  out = out.replace(/>:\s*(PAID|PARTIAL|UNPAID|CANCELLED)</g, (m, v) => `>: ${look(v)}<`);
+  out = out.replace(/>([^<>]+)</g, (m, t) => {
+    const r = look(t);
+    return r ? m.replace(t.trim(), r) : m;
+  });
+  // multi-line terms (ek text node mein kai lines)
+  out = out.replace(/>([^<>]*\n[^<>]*)</g, (m, t) => !t.split('\n').some(l => PL_TERMS[l.trim()]) ? m : m.replace(t, t.split('\n').map(l => { const ur = PL_TERMS[l.trim()]; return ur ? (both ? `${l} <span class="plu">${ur}</span>` : ur) : l; }).join('<br>')));
+  const css = `<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@400;700&display=swap"><style>body,.plu{font-family:'Noto Naskh Arabic','Jameel Noori Nastaleeq','Urdu Typesetting','Segoe UI',Tahoma,Arial,sans-serif}${both ? '.plu{display:inline-block;direction:rtl;font-size:1.05em;margin-left:6px;color:#444}th .plu{color:inherit}' : 'html{direction:rtl}body{line-height:1.75}.kv td{text-align:right}'}</style>`;
+  out = out.replace('<style>', css + '<style>');
+  return out.replace('<script>onload=()=>setTimeout(()=>print(),400)', '<script>onload=()=>(document.fonts?document.fonts.ready:Promise.resolve()).then(()=>setTimeout(()=>print(),500))');
+}
+(() => {
+  const open = window.open;
+  window.open = function (...a) {
+    const w = open.apply(this, a);
+    if (!w || a[0] || plGet() === 'en') return w;
+    const write = w.document.write.bind(w.document);
+    w.document.write = h => {
+      if (!/^<!doctype html>[\s\S]*class="pg"/.test(h)) return write(h);
+      if (plGet() === 'both') return write(plTranslate(h, 'both'));
+      urduPrint(w, write, h);
+    };
+    return w;
+  };
+})();
+window.__hjPrintLang = plTranslate; // test ke liye
+
+/* ---------- Mukammal Urdu print: dates, raqam, naam (dictionary), company info ---------- */
+const MON = { jan: 'جنوری', feb: 'فروری', mar: 'مارچ', apr: 'اپریل', may: 'مئی', jun: 'جون', jul: 'جولائی', aug: 'اگست', sep: 'ستمبر', oct: 'اکتوبر', nov: 'نومبر', dec: 'دسمبر' };
+const BASE_WORDS = Object.fromEntries(`makkah:مکہ مکرمہ mecca:مکہ مکرمہ madinah:مدینہ منورہ medina:مدینہ منورہ jeddah:جدہ riyadh:ریاض taif:طائف dammam:دمام lahore:لاہور karachi:کراچی islamabad:اسلام آباد rawalpindi:راولپنڈی peshawar:پشاور multan:ملتان faisalabad:فیصل آباد quetta:کوئٹہ sialkot:سیالکوٹ pakistan:پاکستان saudi:سعودی arabia:عرب
+hotel:ہوٹل tower:ٹاور towers:ٹاورز grand:گرینڈ plaza:پلازہ palace:پیلس residence:ریزیڈنس inn:ان suites:سوئٹس international:انٹرنیشنل road:روڈ street:سٹریٹ near:نزد gate:گیٹ king:کنگ fahad:فہد abdullah:عبداللہ haram:حرم masjid:مسجد nabawi:نبوی journey:جرنی travels:ٹریولز tourism:ٹورازم private:پرائیویٹ limited:لمیٹڈ society:سوسائٹی main:مین canal:کینال first:پہلی floor:منزل no:نمبر
+for:برائے and:اور of:کا to:کو from:سے with:کے ساتھ in:میں at:پر per:فی total:کل one:ایک two:دو three:تین four:چار five:پانچ star:سٹار economy:اکانومی business:بزنس
+male:مرد female:عورت adult:بالغ child:بچہ infant:شیرخوار pakistani:پاکستانی
+saudia:سعودیہ airlines:ایئرلائنز airways:ایئرویز emirates:امارات qatar:قطر etihad:اتحاد flynas:فلائی ناس serene:سیرین airblue:ایئر بلیو pia:پی آئی اے
+breakfast:ناشتہ lunch:دوپہر کا کھانا dinner:رات کا کھانا half:آدھا board:بورڈ full:مکمل only:صرف room:کمرہ rooms:کمرے double:ڈبل triple:ٹرپل quad:کواڈ sharing:شیئرنگ standard:سٹینڈرڈ deluxe:ڈیلکس
+bus:بس van:وین coaster:کوسٹر sedan:سیڈان car:کار hiace:ہائی ایس gmc:جی ایم سی shared:مشترکہ transfer:ٹرانسفر ziyarat:زیارات umrah:عمرہ visa:ویزا ticket:ٹکٹ air:ایئر advance:ایڈوانس payment:ادائیگی cash:نقد bank:بینک cheque:چیک
+muhammad:محمد mohammad:محمد mohammed:محمد ahmed:احمد ahmad:احمد ali:علی hassan:حسن hasan:حسن hussain:حسین usman:عثمان umar:عمر bilal:بلال imran:عمران asif:آصف nadeem:ندیم kamran:کامران fatima:فاطمہ ayesha:عائشہ khadija:خدیجہ zainab:زینب khan:خان shah:شاہ syed:سید sheikh:شیخ malik:ملک butt:بٹ chaudhry:چوہدری raza:رضا iqbal:اقبال rashid:راشد tariq:طارق bibi:بی بی begum:بیگم abdul:عبد rehman:رحمان rahman:رحمان`.split(/\s+(?=[a-z]+:)/).map(x => { const i = x.indexOf(':'); return [x.slice(0, i), x.slice(i + 1)]; }));
+const PHRASES = {
+  'haram journey travels & tourism (private) limited': 'حرم جرنی ٹریولز اینڈ ٹورازم (پرائیویٹ) لمیٹڈ', 'haram journey travels & tourism': 'حرم جرنی ٹریولز اینڈ ٹورازم',
+  'plaza no. 8, first floor, abpara society (near dha eme society), main canal road, lahore, pakistan': 'پلازہ نمبر 8، پہلی منزل، ابپارہ سوسائٹی (نزد ڈی ایچ اے ای ایم ای سوسائٹی)، مین کینال روڈ، لاہور، پاکستان',
+  'haram journey | haramjourneytravels.netlify.app | thank you for choosing us. please quote the document number with every payment.': 'حرم جرنی | haramjourneytravels.netlify.app | ہمیں منتخب کرنے کا شکریہ۔ براہ کرم ہر ادائیگی کے ساتھ دستاویز نمبر کا حوالہ دیں۔',
+  'advance payment': 'ایڈوانس ادائیگی',
+};
+const PLN = {};
+for (const o of [PL, PL_TERMS, PHRASES]) for (const [k, v] of Object.entries(o)) PLN[k.toLowerCase()] = v;
+const UR_DIG = '۰۱۲۳۴۵۶۷۸۹';
+const plDigits = () => { try { return localStorage.getItem('hj_print_digits') !== '0'; } catch { return true; } };
+const plDigitsSet = v => { try { localStorage.setItem('hj_print_digits', v ? '1' : '0'); } catch { /* ignore */ } };
+
+/* dictionary: Supabase (sab devices) ya, table na ho to, sirf is browser mein */
+const DICT = { map: null, remote: true };
+const dkey = s => String(s).trim().toLowerCase().replace(/\s+/g, ' ');
+async function dictLoad(force) {
+  if (DICT.map && !force) return DICT.map;
+  const m = {};
+  try { (await api('hj_dict?select=en,ur&limit=5000')).forEach(r => (m[r.en] = r.ur)); DICT.remote = true; }
+  catch { DICT.remote = false; try { Object.assign(m, JSON.parse(localStorage.getItem('hj_dict') || '{}')); } catch { /* ignore */ } }
+  return (DICT.map = m);
+}
+async function dictSave(pairs) {
+  const clean = Object.fromEntries(Object.entries(pairs).map(([k, v]) => [dkey(k), String(v).trim()]).filter(([k, v]) => k && v));
+  if (!Object.keys(clean).length) return;
+  if (DICT.remote) {
+    const s = session();
+    const r = await fetch(`${BASE}/rest/v1/hj_dict?on_conflict=en`, { method: 'POST', body: JSON.stringify(Object.entries(clean).map(([en, ur]) => ({ en, ur }))), headers: { apikey: CFG.SUPABASE_ANON_KEY, Authorization: `Bearer ${s.access_token}`, 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' } });
+    if (!r.ok) throw new Error((await r.json().catch(() => null))?.message || 'Dictionary save nahi hui.');
+  } else {
+    try { localStorage.setItem('hj_dict', JSON.stringify({ ...DICT.map, ...clean })); } catch { throw new Error('Dictionary save nahi ho saki.'); }
+  }
+  Object.assign(DICT.map, clean);
+}
+
+function urText(text, dict, unk) {
+  const known = w => dict[w] ?? BASE_WORDS[w];
+  return text.split('\n').map(line => {
+    const lead = /^\s*/.exec(line)[0], trail = /\s*$/.exec(line)[0], core = line.trim();
+    if (!core) return line;
+    const ph = dict[dkey(core.replace(/&amp;/g, '&'))] ?? PLN[dkey(core.replace(/&amp;/g, '&'))];
+    if (ph) return lead + ph + trail;
+    let s = core.replace(/\b(\d{1,2}) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) (\d{4})\b/g, (m, d, mo, y) => `${d} ${MON[mo.toLowerCase()]} ${y}`)
+      .replace(/\b(PKR|SAR)\s+(-?[\d,]+(?:\.\d+)?)/g, (m, c, n) => `${n} ${UR_CUR[c]}`)
+      .replace(/(^|[\s:])(PKR|SAR)(?=\s|$|<)/g, (m, p, c) => p + UR_CUR[c]);
+    s = s.split(/(\s+|&nbsp;)/).map(c => {
+      if (!c || /^(\s+|&nbsp;)$/.test(c)) return c;
+      if (c === '&amp;') return 'اور';
+      const [, pre, mid, post] = /^([^A-Za-z0-9\u0600-\u06FF]*)(.*?)([^A-Za-z0-9\u0600-\u06FF]*)$/.exec(c);
+      if (!/[A-Za-z]/.test(mid) || /[0-9@.\/_]/.test(mid)) return c;
+      let hit = false;
+      const out = mid.split('-').map(w => {
+        if (!/^[A-Za-z]+(?:['’][A-Za-z]+)*$/.test(w)) return w;
+        const k = w.toLowerCase(), ur = known(k);
+        if (ur) { hit = true; return ur; }
+        if (w === w.toUpperCase() && w.length <= 4) return w; // LHE, SV jaise code
+        unk.add(k); return w;
+      }).join('-');
+      return pre + out + post.replace(/,/g, '،').replace(/;/g, '؛').replace(/\?/g, '؟').replace(/\.$/, hit ? '۔' : '.');
+    }).join('');
+    return lead + s + trail;
+  }).join('\n');
+}
+function plUrdu(html, dict) {
+  const unk = new Set(), hold = [];
+  let out = html.replace(/<(style|script|title)[\s\S]*?<\/\1>/gi, m => `\u0000${hold.push(m) - 1}\u0000`);
+  // raqam alfaaz mein
+  out = out.replace(/(Amount (?:received|paid))<\/span><span>([^<]+)<\/span><\/div><p><b>([^<]*)<\/b> ([^<]*)<\/p>/, (m, a, amt, lbl, words) => {
+    const n = Number(amt.replace(/[^0-9.]/g, '')), cur = (amt.match(/^[A-Z]{3}/) || ['PKR'])[0];
+    return isFinite(n) ? m.replace(`${lbl}</b> ${words}</p>`, `${lbl}</b> ${urMoney(n, cur)}</p>`) : m;
+  });
+  out = out.replace(/>:\s*(PAID|PARTIAL|UNPAID|CANCELLED)</g, (m, v) => `>: ${PL[v]}<`);
+  const digits = plDigits();
+  out = out.replace(/>([^<>]+)</g, (m, t) => {
+    if (!t.trim() || t.includes('\u0000')) return m;
+    const k = t.replace(/&amp;/g, '&').trim(), ur = PL[k];
+    let r = ur ? t.replace(t.trim(), ur) : urText(t, dict, unk);
+    if (digits) r = r.split(/(\s+)/).map(c => /[A-Za-z]/.test(c) ? c : c.replace(/\d/g, d => UR_DIG[d])).join('');
+    return `>${r}<`;
+  });
+  out = out.replace(/\u0000(\d+)\u0000/g, (m, i) => hold[i]);
+  const css = `<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@400;700&display=swap"><style>body{font-family:'Noto Naskh Arabic','Jameel Noori Nastaleeq','Urdu Typesetting','Segoe UI',Tahoma,Arial,sans-serif;line-height:1.75}html{direction:rtl}.kv td{text-align:right}</style>`;
+  out = out.replace('<style>', css + '<style>').replace('<script>onload=()=>setTimeout(()=>print(),400)', '<script>onload=()=>(document.fonts?document.fonts.ready:Promise.resolve()).then(()=>setTimeout(()=>print(),500))');
+  return { html: out, unknown: unk };
+}
+function askWords(words) {
+  return new Promise(done => {
+    const o = document.createElement('div');
+    o.style.cssText = 'position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:14px';
+    o.innerHTML = `<div style="background:#fff;border-radius:10px;padding:18px;width:100%;max-width:460px;max-height:90vh;overflow:auto;font-size:14px"><b>Urdu mein likhein</b><p style="font-size:12px;color:#555;margin:6px 0 12px">In naamon/lafzon ka Urdu likhein. Ek dafa likhne ke baad yaad rahega aur dobara nahi poochha jayega.</p>${words.map((w, i) => `<label style="display:flex;gap:10px;align-items:center;margin-bottom:8px"><span style="width:42%;word-break:break-word">${esc(w)}</span><input class="input" dir="rtl" data-i="${i}" style="flex:1" autocomplete="off"></label>`).join('')}<div style="display:flex;gap:8px;margin-top:12px"><button class="btn btn-gold" data-ok>Save &amp; Print</button><button class="btn" data-skip style="background:#fff;border:1px solid #d4d4d4">Jaise hai print karein</button></div></div>`;
+    document.body.appendChild(o);
+    o.querySelector('input').focus();
+    o.addEventListener('click', e => {
+      if (e.target.closest('[data-skip]')) { o.remove(); done(null); }
+      else if (e.target.closest('[data-ok]')) { const r = {}; o.querySelectorAll('input').forEach(i => i.value.trim() && (r[words[i.dataset.i]] = i.value.trim())); o.remove(); done(r); }
+    });
+  });
+}
+async function urduPrint(w, write, h) {
+  write('<meta charset="utf-8"><p dir="rtl" style="font:18px sans-serif;padding:24px">تیار ہو رہا ہے…</p>');
+  let dict = {};
+  try { dict = await dictLoad(); } catch { /* sirf built-in */ }
+  let r = plUrdu(h, dict);
+  if (r.unknown.size) {
+    const add = await askWords([...r.unknown]);
+    if (add) {
+      try { await dictSave(add); } catch (e) { alert(e.message); }
+      r = plUrdu(h, { ...dict, ...Object.fromEntries(Object.entries(add).map(([k, v]) => [dkey(k), v])) });
+    }
+  }
+  w.document.open(); write(r.html); w.document.close();
+}
+
+/* dictionary page */
+function dictPage() {
+  const m = DICT.map || {}, k = S.search.toLowerCase();
+  const keys = Object.keys(m).filter(x => !k || x.includes(k) || m[x].includes(k)).sort();
+  return `<div class="hj-bar"><h1>Urdu Dictionary</h1></div>${DICT.remote ? '' : '<div class="hj-msg hj-err">Dictionary abhi sirf is browser mein save hoti hai. Sab devices ke liye urdu-dictionary.sql Supabase SQL Editor mein run karein.</div>'}
+  ${card('Naya lafz', `<div class="hj-grid"><label>English naam / lafz<input class="input" data-dn autocomplete="off"></label><label>اردو<input class="input" dir="rtl" data-du autocomplete="off"></label><div>${btn('dadd', 'Save', 'btn-gold')}</div></div><p>Naam ya hotel ka lafz English mein likhein (jaise Ali, Hilton) aur uska Urdu. Poora jumla bhi likh sakte hain. Invoice/voucher Urdu mein print karte waqt jo lafz nahi milte unka Urdu khud poochha jata hai.</p>`)}
+  <div class="hj-card"><input class="input" placeholder="Search" data-search value="${esc(S.search)}"><table><thead><tr><th class="th">English</th><th class="th">اردو</th><th class="th"></th></tr></thead><tbody>${keys.map(x => `<tr><td class="td">${esc(x)}</td><td class="td"><input class="input" dir="rtl" data-dk="${esc(x)}" value="${esc(m[x])}"></td><td class="td"><div class="hj-btns">${btn('dsave', 'Save', 'hj-ghost', `data-k="${esc(x)}"`)}${btn('ddel', 'Delete', 'hj-danger', `data-k="${esc(x)}"`)}</div></td></tr>`).join('') || '<tr><td class="td" colspan="3">Abhi koi lafz nahi.</td></tr>'}</tbody></table></div>`;
+}
+async function dictAction(a, b) {
+  if (a === 'dadd') {
+    const en = root().querySelector('[data-dn]').value, ur = root().querySelector('[data-du]').value;
+    if (!en.trim() || !ur.trim()) throw new Error('English aur Urdu dono likhein.');
+    await dictSave({ [en]: ur }); S.msg = 'Save ho gaya.';
+  } else if (a === 'dsave') {
+    const i = [...root().querySelectorAll('[data-dk]')].find(x => x.dataset.dk === b.dataset.k);
+    if (!i.value.trim()) throw new Error('Urdu likhein.');
+    await dictSave({ [b.dataset.k]: i.value }); S.msg = 'Save ho gaya.';
+  } else if (a === 'ddel') {
+    if (!confirm('Yeh lafz hata dein?')) return true;
+    if (DICT.remote) await api(`hj_dict?en=eq.${encodeURIComponent(b.dataset.k)}`, 'DELETE');
+    delete DICT.map[b.dataset.k];
+    if (!DICT.remote) try { localStorage.setItem('hj_dict', JSON.stringify(DICT.map)); } catch { /* ignore */ }
+  } else return false;
+  return true;
+}
+
 /* ---------- ERP ke andar jorna ---------- */
 function inject() {
   document.querySelectorAll('aside nav > div:last-child, .fixed nav > div:last-child').forEach(box => {
     if (box.querySelector('.hj-menu')) return;
     const g = document.createElement('div'); g.className = 'hj-menu mt-1';
-    g.innerHTML = `<div class="px-5 py-2 text-xs font-semibold text-gold-soft">Umrah Packages</div>${[['q', 'Umrah Package Quotation'], ['f', 'Finalized Client Package']].map(([k, t]) => `<a href="${HASH[k]}" data-v="${k}" class="mx-2 block rounded-md px-3 py-1.5 pl-6 text-sm hover:bg-white/10" title="${t}">${t}</a>`).join('')}`;
+    g.innerHTML = `<div class="px-5 py-2 text-xs font-semibold text-gold-soft">Umrah Packages</div>${[['q', 'Umrah Package Quotation'], ['f', 'Finalized Client Package'], ['d', 'Urdu Dictionary / اردو ڈکشنری']].map(([k, t]) => `<a href="${HASH[k]}" data-v="${k}" class="mx-2 block rounded-md px-3 py-1.5 pl-6 text-sm hover:bg-white/10" title="${t}">${t}</a>`).join('')}<div class="px-5 py-2 text-xs font-semibold text-gold-soft">Print language / پرنٹ زبان</div><div class="mx-2 px-3 pb-2"><select class="hj-pl w-full rounded-md bg-white px-2 py-1.5 text-sm text-black" aria-label="Print language">${[['en', 'English'], ['ur', 'اردو'], ['both', 'English + اردو']].map(([k, t]) => `<option value="${k}" ${plGet() === k ? 'selected' : ''}>${t}</option>`).join('')}</select><label class="mt-2 flex items-center gap-2 text-xs text-white"><input type="checkbox" class="hj-dg" ${plDigits() ? 'checked' : ''}> Urdu digits (۱۲۳)</label></div>`;
+    g.addEventListener('change', e => { if (e.target.matches('.hj-dg')) { plDigitsSet(e.target.checked); document.querySelectorAll('.hj-dg').forEach(x => (x.checked = e.target.checked)); return; } if (e.target.matches('.hj-pl')) { plSet(e.target.value); document.querySelectorAll('.hj-pl').forEach(x => (x.value = e.target.value)); } });
     g.addEventListener('click', e => {
       const a = e.target.closest('a'); if (!a) return;
       e.preventDefault(); location.hash = HASH[a.dataset.v];
