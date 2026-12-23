@@ -741,15 +741,16 @@ async function loadProfit() {
   S.perms = { view: !!rp.view, create: !!ep.create, edit: !!ep.edit, delete: !!ep.delete };
   if (!S.perms.view) return;
   S.pfNoTable = false;
-  const [customers, invoices, bookings, rates, costs] = await Promise.all([
+  const [customers, invoices, bookings, rates, vendors, costs] = await Promise.all([
     api('customers?select=id,customer_no,full_name,phone&deleted_at=is.null&order=full_name&limit=5000'),
     api('v_invoice_totals?select=*&limit=20000'),
     api('bookings?select=id,booking_ref,customer_id,service_type,status,purchase_cost,selling_price,currency&deleted_at=is.null&limit=20000'),
     api('exchange_rates?select=currency,rate_to_pkr'),
+    api('vendors?select=name,company&deleted_at=is.null&order=name&limit=2000').catch(() => []),
     api('hj_customer_costs?select=*&deleted_at=is.null&order=cost_date.desc&limit=20000').catch(e => { S.pfNoTable = /abhi nahi bane/.test(e.message); if (!S.pfNoTable) throw e; return []; }),
   ]);
   const R = { PKR: 1 }; rates.forEach(r => { R[String(r.currency).toUpperCase()] = num(r.rate_to_pkr) || 1; });
-  S.pf = { customers, invoices, bookings, costs, R, missing: new Set() };
+  S.pf = { vendors, customers, invoices, bookings, costs, R, missing: new Set() };
 }
 const pkr = (v, cur) => {
   const c = String(cur || 'PKR').toUpperCase();
@@ -789,8 +790,8 @@ function profitPage() {
   ${miss.length ? `<div class="hj-msg hj-err">${esc(miss.join(', '))} ka exchange rate nahi mila, rate 1 farz kiya gaya.</div>` : ''}
   <div class="hj-stats">${stat('Customers', rows.length)}${stat('Total Sales (PKR)', pm(T.sales))}${stat('Total Cost (PKR)', pm(T.cost))}${stat('Net Profit (PKR)', pm(T.profit), pcls(T.profit))}</div>
   <div class="hj-card"><input class="input" placeholder="Customer naam / number / phone search" data-search value="${esc(S.pq)}">
-  <div class="hj-scroll"><table>${thead(['Customer', 'Sales', 'Received', 'Balance', 'Cost', 'Profit / Loss', 'Margin', ''])}<tbody>${rows.map(({ c, s }) => `<tr><td class="td"><b>${esc(c.full_name)}</b><div class="hj-sub">${esc(c.customer_no || '')} ${esc(c.phone || '')}</div></td><td class="td">${pm(s.sales)}</td><td class="td">${pm(s.received)}</td><td class="td">${pm(s.balance)}</td><td class="td">${pm(s.cost)}</td><td class="td ${pcls(s.profit)}"><b>${pm(s.profit)}</b> ${s.profit < 0 ? '(Loss)' : ''}</td><td class="td">${s.margin == null ? '—' : s.margin.toFixed(1) + '%'}</td><td class="td">${btn('pview', 'Details', 'hj-ghost', `data-id="${c.id}"`)}</td></tr>`).join('') || '<tr><td class="td" colspan="8">Koi record nahi.</td></tr>'}</tbody></table></div>
-  <p class="hj-sub">Sales = customer ke invoices (cancelled chhor kar); invoice na ho to booking ki selling price. Cost = bookings ki purchase cost + extra costs. Sab amounts PKR mein.</p></div>`;
+  <div class="hj-scroll"><table>${thead(['Customer', 'Sales', 'Received', 'Balance', 'Cost', 'Profit / Loss', 'Margin', ''])}<tbody>${rows.map(({ c, s }) => `<tr><td class="td"><b>${esc(c.full_name)}</b><div class="hj-sub">${esc(c.customer_no || '')} ${esc(c.phone || '')}</div></td><td class="td">${pm(s.sales)}</td><td class="td">${pm(s.received)}</td><td class="td">${pm(s.balance)}</td><td class="td">${pm(s.cost)}${s.cost ? '' : '<div class="hj-sub" style="color:#b45309">Vendor cost darj nahi</div>'}</td><td class="td ${pcls(s.profit)}"><b>${pm(s.profit)}</b> ${s.profit < 0 ? '(Loss)' : s.cost ? '' : '(abhi cost ke baghair)'}</td><td class="td">${s.margin == null ? '—' : s.margin.toFixed(1) + '%'}</td><td class="td">${btn('pview', 'Details', 'hj-ghost', `data-id="${c.id}"`)}</td></tr>`).join('') || '<tr><td class="td" colspan="8">Koi record nahi.</td></tr>'}</tbody></table></div>
+  <p class="hj-sub">Sales = customer ke invoices (cancelled chhor kar); invoice na ho to booking ki selling price. Cost = bookings ki purchase cost + vendor payments jo Details mein customer ke against likhi jayein. Profit = Sales minus Cost. Sab amounts PKR mein.</p></div>`;
 }
 function profitDetail(id) {
   const c = S.pf.customers.find(x => x.id === id); if (!c) { S.pcust = ''; return profitPage(); }
@@ -804,8 +805,8 @@ function profitDetail(id) {
   <div class="hj-stats">${stat('Sales (PKR)', pm(s.sales))}${stat('Received', pm(s.received))}${stat('Balance', pm(s.balance))}${stat('Cost', pm(s.cost))}${stat(s.profit < 0 ? 'Loss' : 'Profit', pm(s.profit), pcls(s.profit))}${stat('Margin', s.margin == null ? '—' : s.margin.toFixed(1) + '%', pcls(s.profit))}</div>
   ${card('Invoices', `<div class="hj-scroll"><table>${thead(['Invoice', 'Date', 'Status', 'Total', 'Balance'])}<tbody>${invT || '<tr><td class="td" colspan="5">Koi invoice nahi (booking selling price istemal hui).</td></tr>'}</tbody></table></div>`)}
   ${card('Bookings (PKR)', `<div class="hj-scroll"><table>${thead(['Booking', 'Service', 'Status', 'Selling', 'Purchase cost', 'Profit'])}<tbody>${bkT || '<tr><td class="td" colspan="6">Koi booking nahi.</td></tr>'}</tbody></table></div>`)}
-  ${card('Extra costs (jo booking mein darj nahi)', `<div class="hj-scroll"><table>${thead(['Date', 'Detail', 'Amount', 'PKR', ''])}<tbody>${exT || '<tr><td class="td" colspan="5">Koi extra cost nahi.</td></tr>'}</tbody></table></div>
-  ${can('create') && !S.pfNoTable ? `<div class="hj-grid" style="margin-top:12px"><label>Detail<input class="input" data-cd autocomplete="off"></label><label>Vendor (optional)<input class="input" data-cv autocomplete="off"></label><label>Booking ref (optional)<select class="input" data-cb><option value="">—</option>${s.bks.map(b => `<option>${esc(b.booking_ref)}</option>`).join('')}</select></label><label>Amount<input class="input" type="number" min="0" step="any" data-ca></label><label>Currency<select class="input" data-cc>${cur.map(x => `<option>${esc(x)}</option>`).join('')}</select></label><label>Date<input class="input" type="date" data-cdt value="${today()}"></label><div>${btn('pcadd', 'Cost add karein', 'btn-gold')}</div></div>` : ''}`)}`;
+  ${card('Vendor payments / costs (is customer ki booking par vendors ko jo diya)', `<div class="hj-scroll"><table>${thead(['Date', 'Detail', 'Amount', 'PKR', ''])}<tbody>${exT || '<tr><td class="td" colspan="5">Koi extra cost nahi.</td></tr>'}</tbody></table></div>
+  ${can('create') && !S.pfNoTable ? `<div class="hj-grid" style="margin-top:12px"><label>Detail (jaise Hotel / Visa / Ticket)<input class="input" data-cd autocomplete="off"></label><label>Vendor<input class="input" data-cv list="hj-vl" autocomplete="off"><datalist id="hj-vl">${(S.pf.vendors || []).map(v => `<option value="${esc(v.company || v.name)}">`).join('')}</datalist></label><label>Booking ref (optional)<select class="input" data-cb><option value="">—</option>${s.bks.map(b => `<option>${esc(b.booking_ref)}</option>`).join('')}</select></label><label>Amount<input class="input" type="number" min="0" step="any" data-ca></label><label>Currency<select class="input" data-cc>${cur.map(x => `<option>${esc(x)}</option>`).join('')}</select></label><label>Date<input class="input" type="date" data-cdt value="${today()}"></label><div>${btn('pcadd', 'Payment add karein', 'btn-gold')}</div></div>` : ''}`)}`;
 }
 async function profitAction(a, b) {
   if (a === 'pview') { S.pcust = b.dataset.id; root().scrollTop = 0; }
