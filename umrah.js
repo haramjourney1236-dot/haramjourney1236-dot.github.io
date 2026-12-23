@@ -5,7 +5,7 @@
 const CFG = window.HJ_CONFIG || {};
 const BASE = (CFG.SUPABASE_URL || '').replace(/\/$/, '');
 const REF = BASE ? new URL(BASE).hostname.split('.')[0] : '';
-const HASH = { q: '#umrah-quotation', f: '#finalized-package', d: '#urdu-dictionary' };
+const HASH = { q: '#umrah-quotation', f: '#finalized-package', d: '#urdu-dictionary', p: '#customer-profit' };
 const STATUS = { inquiry: 'Inquiry', quotation_sent: 'Quotation Sent', under_discussion: 'Under Discussion', finalized: 'Finalized / Confirmed', cancelled: 'Cancelled' };
 const ROOMS = { sharing: 'Sharing', quad: 'Quad', triple: 'Triple', double: 'Double' };
 const INCL = { visa: 'Umrah Visa', hotel: 'Hotel Rooms', ticket: 'Return Ticket', transport: 'Ground Transportation', ziyarat: 'Ziyarat', insurance: 'Travel Insurance' };
@@ -45,7 +45,7 @@ async function api(path, method = 'GET', body) {
 }
 
 /* ---------- state ---------- */
-const S = { view: null, mode: 'list', quotes: [], clients: [], customers: [], bookings: [], q: null, c: null, doc: null, company: {}, perms: {}, msg: '', err: '', dirty: false, search: '', busy: false };
+const S = { pf: null, pcust: '', pq: '', view: null, mode: 'list', quotes: [], clients: [], customers: [], bookings: [], q: null, c: null, doc: null, company: {}, perms: {}, msg: '', err: '', dirty: false, search: '', busy: false };
 const can = a => !!S.perms[a];
 
 async function loadBase() {
@@ -68,6 +68,7 @@ async function loadBase() {
 async function load() {
   await loadBase();
   if (S.view === 'd') { await dictLoad(true); return; }
+  if (S.view === 'p') { await loadProfit(); return; }
   S.quotes = await api('hj_quotations?select=*&deleted_at=is.null&order=package_id.desc');
   if (S.view === 'f') {
     [S.clients, S.customers, S.bookings] = await Promise.all([
@@ -356,7 +357,7 @@ const root = () => document.getElementById('hj-app');
 function render(keepScroll = true) {
   const el = root(); if (!el) return;
   const y = el.scrollTop;
-  const body = S.view === 'd' ? dictPage() : S.view === 'q' ? (S.mode === 'edit' ? quoteForm() : quoteList()) : S.mode === 'doc' ? docForm() : S.mode === 'edit' ? clientForm() : clientList();
+  const body = S.view === 'p' ? profitPage() : S.view === 'd' ? dictPage() : S.view === 'q' ? (S.mode === 'edit' ? quoteForm() : quoteList()) : S.mode === 'doc' ? docForm() : S.mode === 'edit' ? clientForm() : clientList();
   el.innerHTML = `<div role="status">${S.err ? `<div class="hj-msg hj-err">${esc(S.err)}</div>` : ''}${S.msg ? `<div class="hj-msg hj-ok">${esc(S.msg)}</div>` : ''}</div>${can('view') ? body : '<p>Loading ya permission nahi.</p>'}`;
   el.scrollTop = keepScroll ? y : 0;
 }
@@ -372,6 +373,7 @@ async function onClick(e) {
     const d = S.q?.data;
     const findQ = () => structuredClone(S.quotes.find(q => q.id === id));
     if (await dictAction(a, b)) { /* dictionary */ }
+    else if (await profitAction(a, b)) { /* profit */ }
     else if (a === 'new') { S.q = blankQuote(); S.mode = 'edit'; top = true; }
     else if (a === 'open') { S.q = findQ(); S.mode = 'edit'; top = true; }
     else if (a === 'view') { S.q = findQ(); await preview(); }
@@ -421,7 +423,8 @@ async function onClick(e) {
 function onInput(e) {
   const t = e.target;
   if (t.hasAttribute('data-search')) {
-    S.search = t.value; render();
+    if (S.view === 'p') S.pq = t.value; else S.search = t.value;
+    render();
     const n = root().querySelector('[data-search]'); n.focus(); n.setSelectionRange(n.value.length, n.value.length);
     return;
   }
@@ -566,7 +569,7 @@ saudia:سعودیہ airlines:ایئرلائنز airways:ایئرویز emirates:
 breakfast:ناشتہ lunch:دوپہر کا کھانا dinner:رات کا کھانا half:آدھا board:بورڈ full:مکمل only:صرف room:کمرہ rooms:کمرے double:ڈبل triple:ٹرپل quad:کواڈ sharing:شیئرنگ standard:سٹینڈرڈ deluxe:ڈیلکس
 bus:بس van:وین coaster:کوسٹر sedan:سیڈان car:کار hiace:ہائی ایس gmc:جی ایم سی shared:مشترکہ transfer:ٹرانسفر ziyarat:زیارات umrah:عمرہ visa:ویزا ticket:ٹکٹ air:ایئر advance:ایڈوانس payment:ادائیگی cash:نقد bank:بینک cheque:چیک
 mahmood:محمود raheela:راحیلہ fajar:فجر fajr:فجر tahir:طاہر muhammad:محمد mohammad:محمد mohammed:محمد ahmed:احمد ahmad:احمد ali:علی hassan:حسن hasan:حسن hussain:حسین usman:عثمان umar:عمر bilal:بلال imran:عمران asif:آصف nadeem:ندیم kamran:کامران fatima:فاطمہ ayesha:عائشہ khadija:خدیجہ zainab:زینب khan:خان shah:شاہ syed:سید sheikh:شیخ malik:ملک butt:بٹ chaudhry:چوہدری raza:رضا iqbal:اقبال rashid:راشد tariq:طارق bibi:بی بی begum:بیگم abdul:عبد rehman:رحمان rahman:رحمان`.split(/\s+(?=[a-z]+:)/).map(x => { const i = x.indexOf(':'); return [x.slice(0, i), x.slice(i + 1)]; }));
-const MORE_WORDS = Object.fromEntries(`account:اکاؤنٹ invoice:انوائس received:وصول currencies:کرنسیاں converted:تبدیل شدہ all:تمام office:آفس check:چیک late:دیر airport:ایئرپورٹ kg:کلو group:گروپ hotels:ہوٹلز installment:قسط first:پہلی second:دوسری final:آخری balance:بیلنس booking:بکنگ confirmed:تصدیق شدہ pending:زیر التوا
+const MORE_WORDS = Object.fromEntries(`account:اکاؤنٹ by:بذریعہ ro:صرف کمرہ bb:ناشتہ hb:آدھا بورڈ fb:مکمل بورڈ ai:آل انکلوسیو dbl:ڈبل sgl:سنگل twn:ٹوئن tpl:ٹرپل qd:کواڈ qua:کواڈ bed:بیڈ beds:بیڈز sv:ایس وی pk:پی کے ek:ای کے qr:کیو آر ey:ای وائی ep:ای پی pa:پی اے lhe:لاہور jed:جدہ med:مدینہ mak:مکہ mad:مدینہ isb:اسلام آباد khi:کراچی pew:پشاور mux:ملتان skt:سیالکوٹ lyp:فیصل آباد uet:کوئٹہ ruh:ریاض dmm:دمام dxb:دبئی shj:شارجہ doh:دوحہ rua:روا al:ال dhahabi:ذہبی el:ال ar:ال aziz:عزیز rahman:رحمان karim:کریم invoice:انوائس received:وصول currencies:کرنسیاں converted:تبدیل شدہ all:تمام office:آفس check:چیک late:دیر airport:ایئرپورٹ kg:کلو group:گروپ hotels:ہوٹلز installment:قسط first:پہلی second:دوسری final:آخری balance:بیلنس booking:بکنگ confirmed:تصدیق شدہ pending:زیر التوا
 ahsan:احسن akram:اکرم amir:عامر amin:امین anwar:انور arif:عارف arshad:ارشد aslam:اسلم atif:عاطف azhar:اظہر babar:بابر basit:باسط danish:دانش dawood:داؤد farhan:فرحان faisal:فیصل fahad:فہد farooq:فاروق ghulam:غلام haider:حیدر hamid:حامد hamza:حمزہ haroon:ہارون hafiz:حافظ ibrahim:ابراہیم idrees:ادریس ijaz:اعجاز irfan:عرفان ishaq:اسحاق ismail:اسماعیل jamil:جمیل javed:جاوید junaid:جنید kashif:کاشف khalid:خالد liaqat:لیاقت luqman:لقمان majid:ماجد mansoor:منصور masood:مسعود mehmood:محمود mubashir:مبشر mudassar:مدثر mukhtar:مختار munir:منیر mushtaq:مشتاق mustafa:مصطفیٰ naeem:نعیم nasir:ناصر naveed:نوید noman:نعمان qasim:قاسم rafiq:رفیق rizwan:رضوان saad:سعد saeed:سعید salman:سلمان shafiq:شفیق shahid:شاہد shakeel:شکیل sohail:سہیل sultan:سلطان tahir:طاہر waqas:وقاص waseem:وسیم yasir:یاسر yousuf:یوسف yusuf:یوسف zahid:زاہد zubair:زبیر zeeshan:ذیشان
 aisha:عائشہ amna:آمنہ asma:اسماء farah:فرح hina:حنا humaira:حمیرا kausar:کوثر maryam:مریم mehwish:مہوش naila:نائلہ nazia:نازیہ rabia:رابعہ rukhsana:رخسانہ saima:صائمہ sana:ثناء sara:سارہ shazia:شازیہ sumaira:سمیرا tahira:طاہرہ uzma:عظمیٰ zahra:زہرہ
 mr:جناب mrs:محترمہ miss:محترمہ dr:ڈاکٹر hajji:حاجی haji:حاجی mian:میاں rana:رانا mirza:مرزا qureshi:قریشی ansari:انصاری siddiqui:صدیقی bhatti:بھٹی gill:گل cheema:چیمہ jutt:جٹ dar:ڈار mughal:مغل pathan:پٹھان awan:اعوان niazi:نیازی baig:بیگ
@@ -620,7 +623,8 @@ function urText(text, dict, unk) {
     if (ph) return lead + ph + trail;
     let s = core.replace(/\b(\d{1,2}) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) (\d{4})\b/g, (m, d, mo, y) => `${d} ${MON[mo.toLowerCase()]} ${y}`)
       .replace(/\b(PKR|SAR)\s+(-?[\d,]+(?:\.\d+)?)/g, (m, c, n) => `${n} ${UR_CUR[c]}`)
-      .replace(/(^|[\s:])(PKR|SAR)(?=\s|$|<)/g, (m, p, c) => p + UR_CUR[c]);
+      .replace(/(^|[\s:])(PKR|SAR)(?=\s|$|<)/g, (m, p, c) => p + UR_CUR[c])
+      .replace(/(\d+(?:\.\d+)?)\s*KG\b/gi, '$1 کلو');
     const lu = new Set();
     s = s.split(/(\s+|&nbsp;)/).map(c => {
       if (!c || /^(\s+|&nbsp;)$/.test(c)) return c;
@@ -636,7 +640,7 @@ function urText(text, dict, unk) {
         lu.add(k); return w;
       }).join('-');
       return pre + out + post.replace(/,/g, '،').replace(/;/g, '؛').replace(/\?/g, '؟').replace(/\.$/, hit ? '۔' : '.');
-    }).join('');
+    }).join('').replace(/(^|\s)ال\s+(?=[\u0600-\u06FF])/g, '$1ال');
     if ((core.match(/[A-Za-z]{2,}/g) || []).length >= 4 && lu.size >= 3) { unk.l.add(core.replace(/&amp;/g, '&')); return line; } // poora jumla: jumle ka Urdu poochha jayega
     lu.forEach(x => unk.w.add(x));
     return lead + s + trail;
@@ -680,19 +684,151 @@ function askWords(words, lines) {
     });
   });
 }
+/* Jo lafz/jumle built-in lafzon aur dictionary mein nahi, unka Urdu online translation se khud banta hai aur dictionary mein save ho jata hai */
+const hasUrdu = t => /[\u0600-\u06FF]/.test(t) && !/[A-Za-z]{2,}/.test(t);
+async function viaWeb(url, pick) {
+  const c = new AbortController(), t = setTimeout(() => c.abort(), 7000);
+  try { const r = await fetch(url, { signal: c.signal }); if (!r.ok) return ''; return pick(await r.json()) || ''; }
+  catch { return ''; } finally { clearTimeout(t); }
+}
+async function webTranslate(text) {
+  const q = encodeURIComponent(text);
+  let ur = await viaWeb(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=ur&dt=t&q=${q}`, j => j[0].map(x => x[0]).join(''));
+  if (!hasUrdu(ur)) ur = await viaWeb(`https://api.mymemory.translated.net/get?q=${q}&langpair=en|ur`, j => j.responseData?.translatedText);
+  ur = String(ur || '').trim();
+  return hasUrdu(ur) ? ur : '';
+}
+async function autoTranslate(items) {
+  const out = {};
+  await Promise.all(items.slice(0, 80).map(async t => { const ur = await webTranslate(t); if (ur) out[t] = ur; }));
+  return out;
+}
+function toast(msg) {
+  const d = document.createElement('div');
+  d.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:100;background:#111;color:#fff;padding:10px 16px;border-radius:8px;font-size:13px;max-width:90vw';
+  d.textContent = msg; document.body.appendChild(d); setTimeout(() => d.remove(), 6000);
+}
 async function urduPrint(w, write, h) {
   write('<meta charset="utf-8"><p dir="rtl" style="font:18px sans-serif;padding:24px">تیار ہو رہا ہے…</p>');
   let dict = {};
   try { dict = await dictLoad(); } catch { /* sirf built-in */ }
   let r = plUrdu(h, dict);
-  if (r.unknown.size || r.lines.size) {
-    const add = await askWords([...r.unknown], [...r.lines]);
-    if (add) {
-      try { await dictSave(add); } catch (e) { alert(e.message); }
-      r = plUrdu(h, { ...dict, ...Object.fromEntries(Object.entries(add).map(([k, v]) => [dkey(k), v])) });
+  const need = [...r.lines, ...r.unknown];
+  if (need.length) {
+    const got = await autoTranslate(need);
+    if (Object.keys(got).length) {
+      dictSave(got).catch(() => {});
+      r = plUrdu(h, { ...dict, ...Object.fromEntries(Object.entries(got).map(([k, v]) => [dkey(k), v])) });
     }
+    const left = r.unknown.size + r.lines.size;
+    if (left) toast(`${left} lafz/jumle khud translate nahi ho sake (English rahe). "Urdu Dictionary" mein Urdu likh sakte hain.`);
   }
   w.document.open(); write(r.html); w.document.close();
+}
+
+/* ---------- Customer-wise Profit / Loss ---------- */
+const PF_ST = new Set(['cancelled', 'canceled', 'void', 'voided']);
+async function modPerm(mod) {
+  const uid = session()?.user?.id;
+  const [prof] = await api(`profiles?select=role,is_active&id=eq.${uid}`);
+  if (!prof?.is_active) return {};
+  const [perm] = await api(`role_perms?select=*&role=eq.${encodeURIComponent(prof.role)}&module=eq.${mod}`);
+  const all = prof.role === 'super_admin';
+  return Object.fromEntries(['view', 'create', 'edit', 'delete'].map(a => [a, all || !!perm?.['can_' + a]]));
+}
+async function loadProfit() {
+  const [rp, ep] = await Promise.all([modPerm('reports'), modPerm('expenses')]);
+  S.perms = { view: !!rp.view, create: !!ep.create, edit: !!ep.edit, delete: !!ep.delete };
+  if (!S.perms.view) return;
+  S.pfNoTable = false;
+  const [customers, invoices, bookings, rates, costs] = await Promise.all([
+    api('customers?select=id,customer_no,full_name,phone&deleted_at=is.null&order=full_name&limit=5000'),
+    api('v_invoice_totals?select=*&limit=20000'),
+    api('bookings?select=id,booking_ref,customer_id,service_type,status,purchase_cost,selling_price,currency&deleted_at=is.null&limit=20000'),
+    api('exchange_rates?select=currency,rate_to_pkr'),
+    api('hj_customer_costs?select=*&deleted_at=is.null&order=cost_date.desc&limit=20000').catch(e => { S.pfNoTable = /abhi nahi bane/.test(e.message); if (!S.pfNoTable) throw e; return []; }),
+  ]);
+  const R = { PKR: 1 }; rates.forEach(r => { R[String(r.currency).toUpperCase()] = num(r.rate_to_pkr) || 1; });
+  S.pf = { customers, invoices, bookings, costs, R, missing: new Set() };
+}
+const pkr = (v, cur) => {
+  const c = String(cur || 'PKR').toUpperCase();
+  const r = S.pf.R[c];
+  if (r == null) S.pf.missing.add(c);
+  return num(v) * (r ?? 1);
+};
+function custStats(id) {
+  const P = S.pf;
+  const inv = P.invoices.filter(i => i.customer_id === id && !PF_ST.has(String(i.status || '').toLowerCase()));
+  const bks = P.bookings.filter(b => b.customer_id === id && !PF_ST.has(String(b.status || '').toLowerCase()));
+  const ex = P.costs.filter(c => c.customer_id === id);
+  const invSales = inv.reduce((t, i) => t + pkr(i.total, i.currency), 0);
+  const invBal = inv.reduce((t, i) => t + pkr(i.balance, i.currency), 0);
+  const bkSales = bks.reduce((t, b) => t + pkr(b.selling_price, b.currency), 0);
+  const useInv = inv.length > 0;
+  const sales = useInv ? invSales : bkSales;
+  const bkCost = bks.reduce((t, b) => t + pkr(b.purchase_cost, b.currency), 0);
+  const exCost = ex.reduce((t, c) => t + num(c.amount) * (num(c.rate_to_pkr) || 1), 0);
+  const cost = bkCost + exCost, profit = sales - cost;
+  return { inv, bks, ex, sales, received: useInv ? invSales - invBal : 0, balance: useInv ? invBal : 0, bkCost, exCost, cost, profit, margin: sales ? profit / sales * 100 : null, has: inv.length + bks.length + ex.length > 0 };
+}
+const pm = v => (v < 0 ? '-' : '') + Math.abs(Math.round(v)).toLocaleString('en-US');
+const pcls = v => v > 0 ? 'hj-pos' : v < 0 ? 'hj-neg' : '';
+const stat = (l, v, c = '') => `<div class="hj-stat"><div class="hj-sl">${l}</div><div class="hj-sv ${c}">${v}</div></div>`;
+const thead = a => `<thead><tr>${a.map(x => `<th class="th">${x}</th>`).join('')}</tr></thead>`;
+function profitPage() {
+  if (!S.pf) return '<p>Loading…</p>';
+  if (S.pcust) return profitDetail(S.pcust);
+  const k = S.pq.toLowerCase();
+  const rows = S.pf.customers.map(c => ({ c, s: custStats(c.id) })).filter(r => r.s.has && (!k || `${r.c.full_name} ${r.c.customer_no} ${r.c.phone}`.toLowerCase().includes(k)));
+  rows.sort((a, b) => b.s.profit - a.s.profit);
+  const T = rows.reduce((t, r) => ({ sales: t.sales + r.s.sales, cost: t.cost + r.s.cost, profit: t.profit + r.s.profit }), { sales: 0, cost: 0, profit: 0 });
+  const miss = [...S.pf.missing];
+  return `<div class="hj-bar"><h1>Customer Profit / Loss</h1><div>${btn('pcsv', 'Download CSV')}</div></div>
+  ${S.pfNoTable ? '<div class="hj-msg hj-err">Extra cost table abhi nahi bani. Supabase SQL Editor mein customer-profit.sql run karein. Tab tak sirf booking costs shamil hain.</div>' : ''}
+  ${miss.length ? `<div class="hj-msg hj-err">${esc(miss.join(', '))} ka exchange rate nahi mila, rate 1 farz kiya gaya.</div>` : ''}
+  <div class="hj-stats">${stat('Customers', rows.length)}${stat('Total Sales (PKR)', pm(T.sales))}${stat('Total Cost (PKR)', pm(T.cost))}${stat('Net Profit (PKR)', pm(T.profit), pcls(T.profit))}</div>
+  <div class="hj-card"><input class="input" placeholder="Customer naam / number / phone search" data-search value="${esc(S.pq)}">
+  <div class="hj-scroll"><table>${thead(['Customer', 'Sales', 'Received', 'Balance', 'Cost', 'Profit / Loss', 'Margin', ''])}<tbody>${rows.map(({ c, s }) => `<tr><td class="td"><b>${esc(c.full_name)}</b><div class="hj-sub">${esc(c.customer_no || '')} ${esc(c.phone || '')}</div></td><td class="td">${pm(s.sales)}</td><td class="td">${pm(s.received)}</td><td class="td">${pm(s.balance)}</td><td class="td">${pm(s.cost)}</td><td class="td ${pcls(s.profit)}"><b>${pm(s.profit)}</b> ${s.profit < 0 ? '(Loss)' : ''}</td><td class="td">${s.margin == null ? '—' : s.margin.toFixed(1) + '%'}</td><td class="td">${btn('pview', 'Details', 'hj-ghost', `data-id="${c.id}"`)}</td></tr>`).join('') || '<tr><td class="td" colspan="8">Koi record nahi.</td></tr>'}</tbody></table></div>
+  <p class="hj-sub">Sales = customer ke invoices (cancelled chhor kar); invoice na ho to booking ki selling price. Cost = bookings ki purchase cost + extra costs. Sab amounts PKR mein.</p></div>`;
+}
+function profitDetail(id) {
+  const c = S.pf.customers.find(x => x.id === id); if (!c) { S.pcust = ''; return profitPage(); }
+  const s = custStats(id);
+  const invT = s.inv.map(i => `<tr><td class="td">${esc(i.invoice_no)}</td><td class="td">${esc(date(i.invoice_date))}</td><td class="td">${esc(i.status || '')}</td><td class="td">${esc(String(i.currency || 'PKR'))} ${pm(num(i.total))}</td><td class="td">${esc(String(i.currency || 'PKR'))} ${pm(num(i.balance))}</td></tr>`).join('');
+  const bp = b => pkr(b.selling_price, b.currency) - pkr(b.purchase_cost, b.currency);
+  const bkT = s.bks.map(b => `<tr><td class="td">${esc(b.booking_ref)}</td><td class="td">${esc(b.service_type || '')}</td><td class="td">${esc(b.status || '')}</td><td class="td">${pm(pkr(b.selling_price, b.currency))}</td><td class="td">${pm(pkr(b.purchase_cost, b.currency))}</td><td class="td ${pcls(bp(b))}">${pm(bp(b))}</td></tr>`).join('');
+  const exT = s.ex.map(x => `<tr><td class="td">${esc(date(x.cost_date))}</td><td class="td">${esc(x.description)}${x.vendor ? `<div class="hj-sub">${esc(x.vendor)}</div>` : ''}${x.booking_ref ? `<div class="hj-sub">${esc(x.booking_ref)}</div>` : ''}</td><td class="td">${esc(x.currency)} ${pm(num(x.amount))}</td><td class="td">${pm(num(x.amount) * (num(x.rate_to_pkr) || 1))}</td><td class="td">${can('delete') ? btn('pcdel', 'Delete', 'hj-ghost', `data-id="${x.id}"`) : ''}</td></tr>`).join('');
+  const cur = ['PKR', ...Object.keys(S.pf.R).filter(x => x !== 'PKR')];
+  return `<div class="hj-bar"><h1>${esc(c.full_name)} <span class="hj-sub">${esc(c.customer_no || '')}</span></h1><div>${btn('pback', '← Sab customers')}</div></div>
+  <div class="hj-stats">${stat('Sales (PKR)', pm(s.sales))}${stat('Received', pm(s.received))}${stat('Balance', pm(s.balance))}${stat('Cost', pm(s.cost))}${stat(s.profit < 0 ? 'Loss' : 'Profit', pm(s.profit), pcls(s.profit))}${stat('Margin', s.margin == null ? '—' : s.margin.toFixed(1) + '%', pcls(s.profit))}</div>
+  ${card('Invoices', `<div class="hj-scroll"><table>${thead(['Invoice', 'Date', 'Status', 'Total', 'Balance'])}<tbody>${invT || '<tr><td class="td" colspan="5">Koi invoice nahi (booking selling price istemal hui).</td></tr>'}</tbody></table></div>`)}
+  ${card('Bookings (PKR)', `<div class="hj-scroll"><table>${thead(['Booking', 'Service', 'Status', 'Selling', 'Purchase cost', 'Profit'])}<tbody>${bkT || '<tr><td class="td" colspan="6">Koi booking nahi.</td></tr>'}</tbody></table></div>`)}
+  ${card('Extra costs (jo booking mein darj nahi)', `<div class="hj-scroll"><table>${thead(['Date', 'Detail', 'Amount', 'PKR', ''])}<tbody>${exT || '<tr><td class="td" colspan="5">Koi extra cost nahi.</td></tr>'}</tbody></table></div>
+  ${can('create') && !S.pfNoTable ? `<div class="hj-grid" style="margin-top:12px"><label>Detail<input class="input" data-cd autocomplete="off"></label><label>Vendor (optional)<input class="input" data-cv autocomplete="off"></label><label>Booking ref (optional)<select class="input" data-cb><option value="">—</option>${s.bks.map(b => `<option>${esc(b.booking_ref)}</option>`).join('')}</select></label><label>Amount<input class="input" type="number" min="0" step="any" data-ca></label><label>Currency<select class="input" data-cc>${cur.map(x => `<option>${esc(x)}</option>`).join('')}</select></label><label>Date<input class="input" type="date" data-cdt value="${today()}"></label><div>${btn('pcadd', 'Cost add karein', 'btn-gold')}</div></div>` : ''}`)}`;
+}
+async function profitAction(a, b) {
+  if (a === 'pview') { S.pcust = b.dataset.id; root().scrollTop = 0; }
+  else if (a === 'pback') S.pcust = '';
+  else if (a === 'pcsv') {
+    const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const out = [['Customer No', 'Customer', 'Sales PKR', 'Received PKR', 'Balance PKR', 'Cost PKR', 'Profit PKR', 'Margin %']];
+    S.pf.customers.forEach(c => { const s = custStats(c.id); if (s.has) out.push([c.customer_no, c.full_name, Math.round(s.sales), Math.round(s.received), Math.round(s.balance), Math.round(s.cost), Math.round(s.profit), s.margin == null ? '' : s.margin.toFixed(1)]); });
+    const u = URL.createObjectURL(new Blob(['\ufeff' + out.map(r => r.map(q).join(',')).join('\n')], { type: 'text/csv' }));
+    const l = document.createElement('a'); l.href = u; l.download = `customer-profit-${today()}.csv`; l.click(); setTimeout(() => URL.revokeObjectURL(u), 1e3);
+  } else if (a === 'pcadd') {
+    const g = k => root().querySelector(`[data-${k}]`).value;
+    const description = g('cd').trim(), amount = num(g('ca')), currency = g('cc');
+    if (!description) throw new Error('Cost ki detail likhein.');
+    if (!(amount > 0)) throw new Error('Amount sahi likhein.');
+    const [row] = await api('hj_customer_costs', 'POST', { customer_id: S.pcust, description, vendor: g('cv').trim() || null, booking_ref: g('cb') || null, amount, currency, rate_to_pkr: S.pf.R[currency] ?? 1, cost_date: g('cdt') || today() });
+    S.pf.costs.unshift(row); S.msg = 'Cost add ho gayi.';
+  } else if (a === 'pcdel') {
+    if (!confirm('Yeh cost hata dein?')) return true;
+    await api(`hj_customer_costs?id=eq.${b.dataset.id}`, 'PATCH', { deleted_at: new Date().toISOString() });
+    S.pf.costs = S.pf.costs.filter(x => x.id !== b.dataset.id); S.msg = 'Cost hata di gayi.';
+  } else return false;
+  return true;
 }
 
 /* dictionary page */
@@ -726,7 +862,7 @@ function inject() {
   document.querySelectorAll('aside nav > div:last-child, .fixed nav > div:last-child').forEach(box => {
     if (box.querySelector('.hj-menu')) return;
     const g = document.createElement('div'); g.className = 'hj-menu mt-1';
-    g.innerHTML = `<div class="px-5 py-2 text-xs font-semibold text-gold-soft">Umrah Packages</div>${[['q', 'Umrah Package Quotation'], ['f', 'Finalized Client Package'], ['d', 'Urdu Dictionary / اردو ڈکشنری']].map(([k, t]) => `<a href="${HASH[k]}" data-v="${k}" class="mx-2 block rounded-md px-3 py-1.5 pl-6 text-sm hover:bg-white/10" title="${t}">${t}</a>`).join('')}<div class="px-5 py-2 text-xs font-semibold text-gold-soft">Print language / پرنٹ زبان</div><div class="mx-2 px-3 pb-2"><select class="hj-pl w-full rounded-md bg-white px-2 py-1.5 text-sm text-black" aria-label="Print language">${[['en', 'English'], ['ur', 'اردو'], ['both', 'English + اردو']].map(([k, t]) => `<option value="${k}" ${plGet() === k ? 'selected' : ''}>${t}</option>`).join('')}</select><label class="mt-2 flex items-center gap-2 text-xs text-white"><input type="checkbox" class="hj-dg" ${plDigits() ? 'checked' : ''}> Urdu digits (۱۲۳)</label></div>`;
+    g.innerHTML = `<div class="px-5 py-2 text-xs font-semibold text-gold-soft">Umrah Packages</div>${[['q', 'Umrah Package Quotation'], ['f', 'Finalized Client Package'], ['p', 'Customer Profit / Loss'], ['d', 'Urdu Dictionary / اردو ڈکشنری']].map(([k, t]) => `<a href="${HASH[k]}" data-v="${k}" class="mx-2 block rounded-md px-3 py-1.5 pl-6 text-sm hover:bg-white/10" title="${t}">${t}</a>`).join('')}<div class="px-5 py-2 text-xs font-semibold text-gold-soft">Print language / پرنٹ زبان</div><div class="mx-2 px-3 pb-2"><select class="hj-pl w-full rounded-md bg-white px-2 py-1.5 text-sm text-black" aria-label="Print language">${[['en', 'English'], ['ur', 'اردو'], ['both', 'English + اردو']].map(([k, t]) => `<option value="${k}" ${plGet() === k ? 'selected' : ''}>${t}</option>`).join('')}</select><label class="mt-2 flex items-center gap-2 text-xs text-white"><input type="checkbox" class="hj-dg" ${plDigits() ? 'checked' : ''}> Urdu digits (۱۲۳)</label></div>`;
     g.addEventListener('change', e => { if (e.target.matches('.hj-dg')) { plDigitsSet(e.target.checked); document.querySelectorAll('.hj-dg').forEach(x => (x.checked = e.target.checked)); return; } if (e.target.matches('.hj-pl')) { plSet(e.target.value); document.querySelectorAll('.hj-pl').forEach(x => (x.value = e.target.value)); } });
     g.addEventListener('click', e => {
       const a = e.target.closest('a'); if (!a) return;
@@ -751,7 +887,7 @@ async function sync() {
   const side = document.querySelector('.hj-menu');
   if (side) { side.firstElementChild.style.display = side.closest('aside')?.offsetWidth < 100 ? 'none' : ''; }
   if (S.view !== view) {
-    Object.assign(S, { view, mode: 'list', dirty: false, err: '', msg: '', search: '', perms: {} });
+    Object.assign(S, { pf: null, pcust: '', pq: '', view, mode: 'list', dirty: false, err: '', msg: '', search: '', perms: {} });
     el.innerHTML = '<p>Loading…</p>';
     try { await load(); } catch (e) { S.err = e.message; }
     render(false);

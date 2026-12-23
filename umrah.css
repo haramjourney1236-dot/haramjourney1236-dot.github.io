@@ -75,3 +75,10 @@
   #hj-print .hj-page{zoom:.794;break-after:page;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   #hj-print .hj-page:last-child{break-after:auto}
 }
+.hj-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+.hj-stat{background:#fff;border:1px solid #e5e5e5;border-radius:8px;padding:10px 12px}
+.hj-sl{font-size:11px;color:#737373;text-transform:uppercase;letter-spacing:.04em}
+.hj-sv{font-size:20px;font-weight:600;margin-top:2px}
+.hj-pos{color:#15803d}.hj-neg{color:#b91c1c}
+.hj-sub{font-size:11px;color:#737373;font-weight:400}
+.hj-scroll{overflow-x:auto}
